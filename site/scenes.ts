@@ -7,6 +7,7 @@ import { layJunction, track } from "../src/track.ts";
 import { drawn } from "../src/train.ts";
 import { formationDepth } from "../src/works.ts";
 import { finishOf, styleChoice } from "./finish.ts";
+import { valley } from "./valley.ts";
 
 const points: ShowScene = {
   id: "points", title: "Points and crossings", text: "Pick a radius and an angle. The blades, the frog and the check rails follow from the two routes alone, and a wheelset is rolled through both before it is drawn.",
@@ -47,4 +48,4 @@ const engine: ShowScene = {
     };
   },
 };
-export const scenes: ShowScene[] = [engine, points];
+export const scenes: ShowScene[] = [valley, engine, points];
