@@ -11,6 +11,33 @@ import { Stock, type Vehicle, wheelset } from "./stock.ts";
 /** Bends at a share of the piece, for each metre: `up` lifts the nose, `side` turns to the right, `roll` leans to the right, all as the rider feels them. */
 export type Piece = { name: string; length: number; up?(u: number): number; side?(u: number): number; roll?(u: number): number };
 const bump = (u: number) => (1 - Math.cos(u * Math.PI * 2)), ramp = (u: number, ease: number) => Math.min(1, u / ease, (1 - u) / ease);
+/** Solve a small set of linear equations. */
+function solve(rows: number[][], right: number[]): number[] {
+  const m = rows.map((r, i) => [...r, right[i]]), n = m.length;
+  for (let i = 0; i < n; i++) { let k = i; for (let j = i; j < n; j++) if (Math.abs(m[j][i]) > Math.abs(m[k][i])) k = j; [m[i], m[k]] = [m[k], m[i]]; for (let j = 0; j < n; j++) if (j !== i) { const f = m[j][i] / m[i][i]; for (let q = i; q <= n; q++) m[j][q] -= f * m[i][q]; } }
+  return m.map((r, i) => r[n] / r[i]);
+}
+/** Add a small share of each turn to a piece, so that it leaves as straight and as upright as it came, and `aside` metres to the right if that is given. */
+function settled(piece: Piece, aside?: number): Piece {
+  const { length, up: up0 = () => 0, side: side0 = () => 0, roll: roll0 = () => 0 } = piece;
+  // Three shapes for each axis, all of them still at both ends. The smallest mix of them that does the work is taken.
+  const shapes = [bump, (u: number) => bump(u * 2), (u: number) => Math.sin(u * Math.PI * 2) * bump(u)], fix = new Array<number>(9).fill(0), add = (axis: number, u: number) => shapes.reduce((n, f, i) => n + fix[axis * 3 + i] * f(u), 0) / length;
+  const up = (u: number) => up0(u) + add(0, u), side = (u: number) => side0(u) + add(1, u), roll = (u: number) => roll0(u) + add(2, u);
+  // The turn that is left over at the end, about the car's own axes, and how far it is from the place that was asked for.
+  const askew = () => {
+    const q = new THREE.Quaternion(), n = 600, d = length / n, on = V(0, 0, 0); let z = 0;
+    for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, w = V(roll(u), -side(u), up(u)).multiplyScalar(d), a = w.length(); q.multiply(new THREE.Quaternion().setFromAxisAngle(w.divideScalar(a || 1), a)); z += on.set(d, 0, 0).applyQuaternion(q).z; }
+    const s = q.w < 0 ? -2 : 2; return [s * q.x, s * q.y, s * q.z, ...(aside === undefined ? [] : [(z - aside) / length])];
+  };
+  for (let i = 0; i < 12; i++) {
+    const e = 1e-4, now = askew(), m = now.length;
+    if (Math.hypot(...now) < 1e-7) break;
+    const c = fix.map((_, k) => { fix[k] += e; const d = askew().map((x, j) => (x - now[j]) / e); fix[k] -= e; return d; });
+    const step = solve(Array.from({ length: m }, (_, a) => Array.from({ length: m }, (_, b) => c.reduce((n, d) => n + d[a] * d[b], 0))), now);
+    c.forEach((d, k) => { fix[k] -= d.reduce((n, x, j) => n + x * step[j], 0); });
+  }
+  return { ...piece, up, side, roll };
+}
 /** The pieces from which a course is put together. Angles are in radians. */
 export const pieces = {
   straight: (length: number): Piece => ({ name: "straight", length }),
@@ -29,21 +56,11 @@ export const pieces = {
     // The bend is found once for a loop of length 1 and then scaled to the height.
     const shape = (u: number) => { const k = (x: number) => 1 + (sharp - 1) * Math.sin(Math.PI * x) ** 2; return k(u); }, n = 2000; let sum = 0; for (let i = 0; i < n; i++) sum += shape((i + 0.5) / n) / n;
     let a = 0, y = 0, top = 0; for (let i = 0; i < n; i++) { a += (shape((i + 0.5) / n) / sum / n) * Math.PI * 2; y += Math.sin(a) / n; top = Math.max(top, y); }
-    const length = height / top, bend = (u: number) => ((shape(u) / sum) * Math.PI * 2) / length, sway = (u: number) => (aside / length ** 2) * Math.sin(u * Math.PI * 2) * 6;
-    // Moving aside while upside down leaves the car a little askew. A share of each turn is added so that it leaves as it came.
-    let fix = [0, 0, 0];
-    const up = (u: number) => bend(u) + (fix[0] * bump(u)) / length, side = (u: number) => sway(u) + (fix[1] * bump(u)) / length, roll = (u: number) => (fix[2] * bump(u)) / length;
-    const askew = () => { let q = new THREE.Quaternion(); const n = 600, d = length / n; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, w = V(roll(u), -side(u), up(u)).multiplyScalar(d), a = w.length(); q = q.multiply(new THREE.Quaternion().setFromAxisAngle(w.divideScalar(a), a)); } if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); return [2 * q.x, 2 * q.y, 2 * q.z]; };
-    if (aside) for (let i = 0; i < 5; i++) {
-      const e = 1e-4, now = askew(), m = new THREE.Matrix3(), c: number[][] = [];
-      for (let k = 0; k < 3; k++) { fix[k] += e; c.push(askew().map((x, j) => (x - now[j]) / e)); fix[k] -= e; }
-      const step = V(now[0], now[1], now[2]).applyMatrix3(m.set(c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2]).invert());
-      fix = [fix[0] - step.x, fix[1] - step.y, fix[2] - step.z];
-    }
-    return { name: "loop", length, up, side, ...(aside ? { roll } : {}) };
+    const length = height / top, bend = (u: number) => ((shape(u) / sum) * Math.PI * 2) / length;
+    return aside ? settled({ name: "loop", length, up: bend }, aside) : { name: "loop", length, up: bend };
   },
   /** A full roll about the direction of travel. */
-  corkscrew: (length: number, hand: 1 | -1 = 1): Piece => ({ name: "corkscrew", length, roll: (u) => (hand * Math.PI * 2 * bump(u)) / length, up: (u) => 0.055 * ramp(u, 0.25) }),
+  corkscrew: (length: number, hand: 1 | -1 = 1): Piece => settled({ name: "corkscrew", length, roll: (u) => (hand * Math.PI * 2 * bump(u)) / length, up: (u) => 0.055 * ramp(u, 0.25) }),
 };
 export type Course = Way & { marks: { name: string; from: number; to: number }[]; length: number };
 /** Lay pieces one after the other. With `close` the end is led back to the beginning on a curve that joins both without a kink. */

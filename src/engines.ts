@@ -180,7 +180,7 @@ export function steamEngine(s: Style, finish: Finish, options: { detail?: number
   });
   for (const [x, e] of [[cx1 - 0.02, 1], ...(tank ? [[cx0 + 0.02, -1]] : [])]) b.within(new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(x, 0, 0), () => {
     // Front and back walls with round or arched lights.
-    b.plate(wall, [[-ch, y0], [ch, y0], ...roofLine(ch).reverse()], 0.03, { tint: cabTint, holes: [-1, 1].map((k) => (west ? rounded(k * 0.86 - 0.24, p.deck + 0.95, k * 0.86 + 0.24, cy - 0.12, 0.1) : circle(0.185, 20, [k * (tank ? 0.72 : 0.84), cy - 0.3]))) });
+    b.plate(wall, [[-ch, y0], [ch, y0], ...roofLine(ch, cy - 0.035).reverse()], 0.03, { tint: cabTint, holes: [-1, 1].map((k) => (west ? rounded(k * 0.86 - 0.24, p.deck + 0.95, k * 0.86 + 0.24, cy - 0.12, 0.1) : circle(0.185, 20, [k * (tank ? 0.72 : 0.84), cy - 0.3]))) });
     for (const k of [-1, 1]) { b.box("glass", [k * (west ? 0.86 : tank ? 0.72 : 0.84), west ? (p.deck + cy + 0.83) / 2 : cy - 0.3, 0], [0.5, west ? cy - p.deck - 1.0 : 0.38, 0.006], { bevel: 0 }); if (!west) b.latheTo("brass", [k * (tank ? 0.72 : 0.84), cy - 0.3, e * 0.012], [k * (tank ? 0.72 : 0.84), cy - 0.3, e * 9], [[0.215, 0], [0.215, 0.012], [0.18, 0.016], [0.18, 0]], { sides: 22 }); }
   });
   const rx0 = cx0 - (west ? 0.55 : tank ? 0.18 : 0.35), rx1 = cx1 + (west ? 0.32 : 0.16), eaves = ch + (west ? 0.2 : 0.09); b.sweep("paint", rowsX(small ? [rx0, (rx0 + rx1) / 2, rx1] : [rx0, rx1]), [[-eaves, cy - 0.045], ...roofLine(eaves, cy), [eaves, cy - 0.045]], { tint: west ? [0.3, 0.24, 0.22] : [0.3, 0.3, 0.32] });

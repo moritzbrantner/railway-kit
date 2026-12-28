@@ -124,7 +124,8 @@ export const priceOf = (over: number, p: Prices = usual) => (over < 0 ? Math.min
 
 /** The cheapest profile that keeps to the gradient: a search over heights at even distances, the way a surveyor slides a string over the section. */
 export function levels(ground: (s: number) => number, length: number, limits: Pick<Limits, "grade" | "sag">, options: { start?: number; end?: number; step?: number; prices?: Prices; closed?: boolean } = {}): Slope[] {
-  const count = Math.max(2, Math.round(length / (options.step ?? 40))), step = length / count, tick = 0.25, grade = limits.grade * 0.98, prices = options.prices ?? usual;
+  // Two places must lie so far apart that one tick of height is a change that the grade and the rounding allow.
+  const tick = 0.25, least0 = Math.max(Math.sqrt((limits.sag * tick) / 0.9), tick / (limits.grade * 0.98)) * 1.001, count = Math.max(2, Math.min(Math.round(length / (options.step ?? 40)), Math.floor(length / least0))), step = length / count, grade = limits.grade * 0.98, prices = options.prices ?? usual;
   const deep = Array.from({ length: count + 1 }, (_, i) => ground(i * step)), start = options.start ?? deep[0] + 0.6, low = start - Math.ceil((start - Math.min(...deep) + 4) / tick) * tick, high = Math.max(...deep) + 4, rows = Math.ceil((high - low) / tick) + 1;
   const end = options.closed ? start : options.end, reach = Math.max(1, Math.floor((grade * step) / tick)), most = Math.max(1, Math.floor((step * 0.9 / limits.sag) * step / tick));
   // The state is a height and the last step up or down, because a gradient may only change slowly.

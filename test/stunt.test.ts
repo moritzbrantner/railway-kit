@@ -50,6 +50,9 @@ test("a closed course joins its end to its beginning without a kink", () => {
   const c = course([pieces.straight(14), pieces.loop(11, 2.2, 5), pieces.straight(6), pieces.turn(Math.PI, 13, 0.9), pieces.straight(20)], start, { close: true });
   for (let s = 0; s < c.length + 1; s += 0.1) { const a = c.at(s), b = c.at(s + 0.1); expect(a.p.distanceTo(b.p)).toBeGreaterThan(0.09); expect(a.p.distanceTo(b.p)).toBeLessThan(0.105); expect(a.ahead.dot(b.ahead)).toBeGreaterThan(0.999); expect(a.up.dot(b.up)).toBeGreaterThan(0.995); }
 });
-test("a loop that moves aside still leaves as straight and as upright as it came", () => {
-  for (const [high, sharp, aside] of [[11, 2.2, 5.5], [6, 1, 4], [16, 3, 8]]) { const c = course([pieces.straight(4), pieces.loop(high, sharp, aside), pieces.straight(4)], start), f = c.at(c.length - 0.01); expect(f.ahead.x).toBeGreaterThan(0.99999); expect(f.up.y).toBeGreaterThan(0.99999); expect(Math.abs(f.p.z)).toBeGreaterThan(1.7); }
+test("a loop leaves as straight and as upright as it came, moved aside by as much as was asked for", () => {
+  for (const [high, sharp, aside] of [[11, 2.2, 2.6], [6, 1, -2], [16, 3, 4]]) { const c = course([pieces.straight(4), pieces.loop(high, sharp, aside), pieces.straight(4)], start), f = c.at(c.length - 0.01); expect(f.ahead.x).toBeGreaterThan(0.99999); expect(f.up.y).toBeGreaterThan(0.99999); expect(f.p.z).toBeCloseTo(aside, 1); expect(f.p.y).toBeCloseTo(1, 1); }
+});
+test("a full roll leaves level, and a fast car keeps contact all through it", () => {
+  for (const hand of [1, -1] as const) { const c = course([pieces.straight(4), pieces.corkscrew(32, hand), pieces.straight(4)], start), f = c.at(c.length - 0.01); expect(f.ahead.x).toBeGreaterThan(0.99999); expect(f.up.y).toBeGreaterThan(0.99999); expect(f.p.y).toBeCloseTo(1, 1); expect(Math.min(...Array.from({ length: 200 }, (_, i) => c.at((c.length * i) / 200).up.y))).toBeLessThan(-0.99); expect(ride(c, { start: 0, speed: 17, seconds: 2 }).left).toBeUndefined(); expect(ride(c, { start: 0, speed: 10, seconds: 4 }).left).toBeDefined(); }
 });

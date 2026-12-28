@@ -148,14 +148,17 @@ export function ballast(way: Way, s: Style, b: Batch, from: number, to: number, 
 }
 /** Single stones on the bed, instanced. */
 export function stones(way: Way, s: Style, finish: Finish, from: number, to: number, options: BallastOptions = {}): THREE.Group {
-  const { walls = false, seed = 1, stones: per = 18 } = options, r = random(`stones/${seed}/${from}`), crown = options.half ?? s.sleeper.length / 2 + s.ballast.shoulder, top = -seatOf(s) - s.ballast.low, fall = (s.sleeper.deep + s.ballast.deep * 0.6 - s.ballast.low + 0.05), group = new THREE.Group(), kinds = 4, places: THREE.Matrix4[][] = Array.from({ length: kinds }, () => []);
+  const { walls = false, seed = 1, stones: per = 18 } = options, r = random(`stones/${seed}/${from}`), crown = options.half ?? s.sleeper.length / 2 + s.ballast.shoulder, top = -seatOf(s) - s.ballast.low, fall = (s.sleeper.deep + s.ballast.deep * 0.6 - s.ballast.low + 0.05), group = new THREE.Group(), kinds = 6, places: THREE.Matrix4[][] = Array.from({ length: kinds }, () => []);
   const count = Math.round((to - from) * per), q = new THREE.Quaternion();
   for (let i = 0; i < count; i++) {
     const at = way.at(from + r() * (to - from)), z = (r() * 2 - 1) * (crown + (walls ? -0.05 : fall * s.ballast.slope * 1.1)), a = Math.abs(z), y = a < crown ? top : top - (a - crown) / s.ballast.slope, size = r.range(0.014, 0.032) * (s.fastening === "spike" ? 0.75 : 1);
-    q.setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6));
+    q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.7, r() * 7, (r() - 0.5) * 0.7));
     places[r.int(0, kinds - 1)].push(new THREE.Matrix4().compose(at.p.addScaledVector(at.right, z).addScaledVector(at.up, y + size * 0.35), q, new THREE.Vector3(size * r.range(0.9, 1.5), size * r.range(0.6, 1), size)));
   }
-  places.forEach((list, k) => { if (!list.length) return; const b = new Batch(s.span, `stone/${k}`); lump(b, k); take(group, scatter(b, finish, list, "stones")); });
+  places.forEach((list, k) => { if (!list.length) return; const b = new Batch(s.span, `stone/${k}`); lump(b, k); const many = scatter(b, finish, list, "stones");
+    // Stones this small are lit like the bed that they lie on. Their undersides are never seen.
+    for (const m of many.children as THREE.InstancedMesh[]) { const n = m.geometry.attributes.normal; for (let i = 0; i < n.count; i++) { const v = V(n.getX(i), Math.abs(n.getY(i)) + 0.75, n.getZ(i)).normalize(); n.setXYZ(i, v.x, v.y, v.z); } }
+    take(group, many); });
   group.name = "stones";
   return group;
 }

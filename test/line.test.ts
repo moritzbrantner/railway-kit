@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { GRAVITY, type Limits, line, priceOf } from "../src/line.ts";
+import { styles } from "../src/styles.ts";
 import { Nearest } from "../src/way.ts";
 
 const limits: Limits = { gauge: 1.435, speed: 25, radius: 300, grade: 0.02, sag: 2000, cant: 0.15, deficiency: 0.1, twist: 0.0025 };
@@ -63,4 +64,8 @@ test("the nearest point of the line is found from any place beside it", () => {
     expect(Math.abs(found.s - s)).toBeLessThan(0.3);
     expect(Math.abs(found.off - off)).toBeLessThan(0.1);
   }
+});
+test("a profile keeps its limits however closely its places are asked for", () => {
+  const ground = (x: number, z: number) => 9 * Math.sin(x / 45) + 5 * Math.cos(z / 30 + x / 70);
+  for (const s of styles) for (const step of [2, 6, 20, 60]) { const l = line([{ x: -300, z: 0 }, { x: 300, z: 0 }], s.limits, { ground, step }); expect(l.faults, `${s.id} ${step}`).toEqual([]); }
 });
