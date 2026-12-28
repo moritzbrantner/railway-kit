@@ -1,0 +1,29 @@
+{
+  "name": "railway-kit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Railways that lay themselves and run: track, points, trains, signals and stunt track, in four styles",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "check": "tsc -p . && bun test",
+    "all": "asset-kit all",
+    "serve": "asset-kit serve"
+  },
+  "dependencies": {
+    "@moritzbrantner/asset-kit-core": "git+https://github.com/moritzbrantner/asset-kit-core.git#48b0bb19345ce53a04c4d96e907b3b18a262c9ee",
+    "clipper2-ts": "^3.0.1",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.5.0",
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
+  },
+  "files": ["src", "LICENSE"],
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/moritzbrantner/railway-kit.git"
+  }
+}
