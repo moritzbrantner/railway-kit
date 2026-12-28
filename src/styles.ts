@@ -39,7 +39,7 @@ export const seatOf = (s: Style) => s.rail.high + { chair: 0.044, plate: 0.016, 
 /** Metres that the photograph of each finish covers. */
 const metres: Record<string, number> = {
   Paint: 1.6, Enamel: 2.4, "Painted wood": 0.9, "Black iron": 1, Soot: 1.1, "Rod steel": 0.6, "Rail rust": 0.7, "Rail top": 0.8, "Rusted iron": 0.9, Brass: 0.8, Copper: 0.8, Creosote: 1.4, "Grey timber": 1.4, Fir: 0.9,
-  "Rock ashlar": 3.6, "Limestone rubble": 2.7, "Dressed stone": 1.8, "Red brick": 1.15, "Board concrete": 3, Concrete: 3, "Granite ballast": 1.25, "Limestone ballast": 1.2, Cinder: 1.6, Coal: 1.3, Slate: 1.5,
+  "Rock ashlar": 3.6, "Limestone rubble": 2.7, "Dressed stone": 1.8, "Red brick": 1.15, "Board concrete": 3, Concrete: 3, "Granite ballast": 1.7, "Limestone ballast": 2.6, Cinder: 1.6, Coal: 1.3, Slate: 1.5,
 };
 const common = { paint: "Paint", enamel: "Enamel", boards: "Painted wood", iron: "Black iron", soot: "Soot", rod: "Rod steel", rail: "Rail rust", railtop: "Rail top", rust: "Rusted iron", brass: "Brass", copper: "Copper", timber: "Grey timber", plank: "Fir", coal: "Coal", roof: "Slate", brick: "Red brick", glass: "Glass", lamp: "Lamp", red: "Red lens", green: "Green lens", amber: "Amber lens" };
 type Rest = Exclude<Role, keyof typeof common>;

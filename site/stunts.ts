@@ -26,7 +26,7 @@ async function build(stage: Stage, v: Values) {
 }
 export const stunts: ShowScene = {
   id: "stunts", title: "Loops by speed alone", text: "The car has wheels on top of the rails and nothing below them. Make the loop higher or the car slower and it comes off, just where the sum says. A loop that tightens towards its top needs less speed than a circle.",
-  mood: "day", ground: "none", turnSky: -20, haze: 0.0009, duration: 30, start: 2.3, camera: { position: [-15, 4.2, 33], target: [5, 5.6, -2], fov: 48 },
+  mood: "day", ground: "none", turnSky: -20, haze: 0.0009, duration: 30, start: 2.3, camera: { position: [-13, 4, 28], target: [5, 5.6, -1], fov: 48 },
   controls: [styleChoice, { key: "height", label: "Height of the loop", type: "range", min: 6, max: 16, step: 0.5, value: 11, unit: "m" }, { key: "sharp", label: "Tightens to its top", type: "range", min: 1, max: 3, step: 0.1, value: 2.2 }, { key: "speed", label: "Speed at its foot", type: "range", min: 9, max: 24, step: 0.5, value: 17, unit: "m/s" }, { key: "lean", label: "Banking of the turns", type: "range", min: 0, max: 80, step: 5, value: 55, unit: "°" }, { key: "held", label: "Wheels below the rail too", type: "toggle", value: false }],
   build,
 };

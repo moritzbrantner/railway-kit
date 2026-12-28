@@ -4,7 +4,7 @@ import { random } from "@moritzbrantner/asset-kit-core";
 import type { PathsD } from "clipper2-ts";
 import * as THREE from "three";
 import { Batch, type Finish, type P2, times, type Tint, V, type V3 } from "./mesh.ts";
-import { fbm } from "./noise.ts";
+import { fbm, smooth } from "./noise.ts";
 import { type Blade, guardOffset, type Junction, type Side } from "./points.ts";
 import { type Role, seatOf, type Style } from "./styles.ts";
 import type { Frame, Way } from "./way.ts";
@@ -139,12 +139,12 @@ function fishplate(b: Batch, s: Style) {
 }
 
 export type BallastOptions = { half?: number; /** Let the bed end at walls instead of slopes. */ walls?: boolean; seed?: number; /** Loose stones for each metre. */ stones?: number; step?: number };
-/** The bed of broken stone, a little uneven, and stones that lie on it. */
+/** The bed of broken stone, a little uneven. It is even at its ends, so that two beds meet without a gap. */
 export function ballast(way: Way, s: Style, b: Batch, from: number, to: number, options: BallastOptions = {}): void {
   const { walls = false, seed = 1, step = b.detail > 1 ? 0.5 : 2 } = options, seat = seatOf(s), top = -seat - s.ballast.low, crown = options.half ?? s.sleeper.length / 2 + s.ballast.shoulder, depth = seat + s.sleeper.deep + s.ballast.deep * 0.6 + 0.12, rows = rowsOf(way, () => 0, from, to, step), run = (to - from) / (rows.length - 1);
   const zs = walls ? [-crown, -crown * 0.66, -crown * 0.33, 0, crown * 0.33, crown * 0.66, crown] : [], slope = (depth + top) * s.ballast.slope;
   const shape: P2[] = walls ? zs.map((z): P2 => [z, top]) : [[-crown - slope, -depth], [-crown - slope * 0.5, (top - depth) / 2], [-crown, top], [-crown * 0.7, top + 0.012], [-s.limits.gauge / 2, top], [0, top - 0.012], [s.limits.gauge / 2, top], [crown * 0.7, top + 0.012], [crown, top], [crown + slope * 0.5, (top - depth) / 2], [crown + slope, -depth]];
-  b.sweep("ballast", rows, (i) => shape.map(([x, y], k): P2 => { const u = (from + i * run) * 0.9, end = !walls && (k === 0 || k === shape.length - 1), n = fbm(u, x * 0.9, seed * 3.7, 31, 3) - 0.5; return [x + (end ? n * 0.5 : n * 0.08), y + (end ? 0 : n * 0.075)]; }), { closed: false, smooth: true, turned: true, from, tint: (i, k) => { const n = 0.82 + 0.34 * fbm((from + i * run) * 0.5, k, seed, 57, 3), oily = Math.abs(shape[k][0]) < s.limits.gauge / 2 ? 0.86 : 1; return [n * oily, n * oily, n * oily]; } });
+  b.sweep("ballast", rows, (i) => shape.map(([x, y], k): P2 => { const u = (from + i * run) * 0.9, end = !walls && (k === 0 || k === shape.length - 1), n = (fbm(u, x * 0.9, seed * 3.7, 31, 3) - 0.5) * smooth(0, 1.4, Math.min(i, rows.length - 1 - i) * run); return [x + (end ? n * 0.5 : n * 0.08), y + (end ? 0 : n * 0.075)]; }), { closed: false, smooth: true, turned: true, from, tint: (i, k) => { const n = 0.82 + 0.34 * fbm((from + i * run) * 0.5, k, seed, 57, 3), oily = Math.abs(shape[k][0]) < s.limits.gauge / 2 ? 0.86 : 1; return [n * oily, n * oily, n * oily]; } });
 }
 /** Single stones on the bed, instanced. */
 export function stones(way: Way, s: Style, finish: Finish, from: number, to: number, options: BallastOptions = {}): THREE.Group {
@@ -244,7 +244,7 @@ export function layJunction(j: Junction, s: Style, finish: Finish, options: { ba
     ballast(main, s, g, 0, main.length, { seed });
     if (cross || wide > 0.5) ballast({ ...j.routes[1], at: (x) => { const f = j.routes[1].at(x); f.p.y -= 0.004; return f; } }, s, g, cross ? 0 : j.routes[1].length * 0.15, j.routes[1].length, { seed: seed + 1 });
     object.add(g.build(finish, "ballast"));
-    if (detail > 1) object.add(stones(main, s, finish, 0, main.length, { seed, stones: 12 }));
+    if (detail > 1) object.add(stones(main, s, finish, 0, main.length, { seed, stones: 24 }));
   }
   // Blades: planed to nothing at the tip, joined by stretcher bars, moved from the side.
   const nodes: { node: THREE.Group; blade: Blade; angle: number }[] = [];

@@ -47,7 +47,7 @@ async function build(stage: Stage, v: Values) {
   const river2 = water(river, 9.5, 0, { resolution: 1024 });
   object.add(await terrain(w, { cover, centre: [0, -20], near: 105, cell: 1.0, radius: 720, tint: style.ground as [number, number, number] }), river2.object);
   // Woods on the slopes, thin on the meadow, and none on the line or in the way of the view.
-  const eye: [number, number, number] = [-34, 10.2, -4], r = random("valley/woods"), trees: Spot[] = [];
+  const eye: [number, number, number] = [-34, 14.4, -4], r = random("valley/woods"), trees: Spot[] = [];
   for (let i = 0; i < 9000 && trees.length < 1500; i++) {
     const near = i < 5200, x = near ? r.range(-230, 190) : r.range(-600, 600), z = near ? r.range(-240, 70) : r.range(-620, -120), y = w.ground(x, z), u = x - riverAt(z), a = Math.abs(u), steep = Math.hypot(w.ground(x + 1, z) - y, w.ground(x, z + 1) - y), thick = fbm(x * 0.018, 6, z * 0.018, 77, 3), on = w.nearest.find(x, z);
     if (steep > 1.05 || a < 15 || y > 175 || (on && Math.abs(on.off) < 11)) continue;
@@ -68,7 +68,7 @@ async function build(stage: Stage, v: Values) {
   if (engine.chimney) object.add(smoke.object);
   return {
     object, seconds,
-    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [2, height * 0.7, -52] as [number, number, number], fov: 50 },
+    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [2, 13.6, -52] as [number, number, number], fov: 48 },
     sample(t: number) {
       const at = head(t);
       all.forEach((q, i) => { const s = at + places[i]; q.object.visible = s > 0 && s < l.length; if (q.object.visible) q.put(l, s); });
@@ -86,7 +86,7 @@ async function build(stage: Stage, v: Values) {
 }
 export const valley: ShowScene = {
   id: "valley", title: "Over the valley", text: "One line, one valley, four ways to build. Change the height of the line and the bridge, the banks and the tunnel are worked out again. Each puff hangs where the chimney was when the piston let it go.",
-  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 25, turnSky: -25, camera: { position: [-34, 10.2, -4], target: [2, 16, -52], fov: 50 },
+  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 25, turnSky: -25, camera: { position: [-34, 14.4, -4], target: [2, 13.6, -52], fov: 48 },
   controls: [styleChoice, { key: "height", label: "Height of the line", type: "range", min: 12, max: 30, step: 1, value: 23, unit: "m" }, { key: "train", label: "Train", type: "choice", options: [{ value: "coaches", label: "Coaches" }, { value: "goods", label: "Goods" }], value: "coaches" }],
   build,
 };
