@@ -90,5 +90,6 @@ export function* piecesOf(s: Style, finish: Finish): Generator<RailPiece> {
   // Stunt track.
   const start = { p: V(0, 1.3, 0), ahead: V(1, 0, 0) }, parts: [string, string, (Piece | Piece[])[]][] = [["stunt-straight", "stunt track, straight, 10 m", [stunts.straight(10)]], ["stunt-loop", "stunt track, loop of 11 m", [stunts.straight(4), stunts.loop(11, 2.2, 2.6), stunts.straight(4)]], ["stunt-corkscrew", "stunt track, full roll", [stunts.straight(2), stunts.corkscrew(30), stunts.straight(2)]], ["stunt-turn", "stunt track, banked half turn", [stunts.straight(2), stunts.turn(Math.PI, 15, 0.95), stunts.straight(2)]]];
   for (const [key, title, make] of parts) { const c = course(make, start), least = key === "stunt-loop" ? { leastSpeedMetresPerSecond: round(leastSpeed(c, 0, c.length - 0.1), 2) } : {}; yield piece(key, title, "Stunts", { model: stuntTrack(c, s, finish, { seed: 2 }).object, far: () => stuntTrack(c, s, finish, { seed: 2, detail: 1 }).object, collision: band(c, 0.62, 0.8), reduce: [{ share: 0.35, distance: 35 }, { share: 0.12, distance: 100 }], data: { ...joins(c, Math.ceil(c.length / 1.5)), ...least } }); }
-  yield vehicle("stunt-car", "stunt car", (d) => stuntCar(s, finish, small(d)));
+  // It is small, so it needs no third level.
+  yield { ...vehicle("stunt-car", "stunt car", (d) => stuntCar(s, finish, small(d))), reduce: [{ share: 0.35, distance: 30 }] };
 }

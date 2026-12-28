@@ -14,8 +14,8 @@ export async function levelled({ far, reduce = [], ...piece }: RailPiece): Promi
   for (const [i, { share, distance }] of reduce.entries()) {
     let model: THREE.Object3D | undefined;
     if (!i && far) { const made = fuse(far(), keep); if (!lost(last, made).length) model = made; }
-    // A reduction that eats the parts of one colour is done again with more triangles.
-    for (const s of i ? [0.35, 0.5, 0.65] : [share, 0.5, 0.65]) { if (model) break; const less = await coarser(last, s, distance), seen = look(less); if ([...whole].every(([name, a]) => a.area < all * 0.03 || (seen.has(name) && shift(a, seen.get(name)!) < 0.06))) model = less; }
+    // A reduction that eats the parts of one material is done again with more triangles.
+    for (const s of i ? [0.35, 0.5, 0.65] : [share, 0.5, 0.65]) { if (model) break; const less = await coarser(last, s, distance), seen = look(less); if ([...whole].every(([name, a]) => a.area < all * 0.03 || (seen.has(name) && seen.get(name)!.area > a.area * 0.75 && shift(a, seen.get(name)!) < 0.06))) model = less; }
     if (!model) continue;
     if (triangles(model) > triangles(last) * 0.75) continue;
     levels.push({ model, distance }); last = model;
