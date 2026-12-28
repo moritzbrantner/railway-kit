@@ -37,7 +37,7 @@ export class Stock {
       const node = new THREE.Group();
       node.name = `truck-${i}`;
       node.position.x = t.spec.at;
-      node.add(...t.batch.build(this.finish, node.name).children);
+      for (const part of [...t.batch.build(this.finish, node.name).children]) node.add(part);
       triangles += t.batch.triangles;
       t.axles.forEach((a, k) => { const w = a.batch.build(this.finish, `axle-${i}-${k}`); w.position.set(a.x, t.spec.radius, 0); node.add(w); axles.push({ node: w, radius: t.spec.radius, x: a.x, truck: i }); triangles += a.batch.triangles; });
       object.add(node); turned.push(node);

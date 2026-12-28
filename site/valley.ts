@@ -32,7 +32,7 @@ export const mountain: Ground = (x, z) => {
   y += smooth(0, 330, far) * (50 + 330 * ridge ** 2.2) * (0.35 + 0.65 * smooth(20, 170, a)) + smooth(0, 260, Math.max(0, a - 170)) * 230 * ridge ** 2;
   return y + fine * (0.35 + 2.6 * smooth(40, 80, u)) * smooth(7, 14, a);
 };
-const spots: Record<string, { bend: number; radius: number; coaches: number }> = { alpine: { bend: 88, radius: 128, coaches: 4 }, victorian: { bend: 44, radius: 530, coaches: 4 }, frontier: { bend: 84, radius: 170, coaches: 3 }, electric: { bend: 18, radius: 1180, coaches: 3 } };
+const spots: Record<string, { bend: number; radius: number; coaches: number }> = { alpine: { bend: 88, radius: 128, coaches: 4 }, victorian: { bend: 40, radius: 640, coaches: 4 }, frontier: { bend: 84, radius: 170, coaches: 3 }, electric: { bend: 16, radius: 1420, coaches: 3 } };
 const cover: Cover = (x, z, steep, moved) => {
   const u = x - riverAt(z), a = Math.abs(u), n = fbm(x * 0.07, 2, z * 0.07, 41, 3), high = smooth(100, 190, mountain(x, z) + n * 60);
   const rock = Math.max(smooth(0.8, 1.35, steep + (n - 0.5) * 0.5), high * 0.9, smooth(-0.6, -2.2, moved) * 0.75), bed = 1 - smooth(6.5, 11.5, a + (n - 0.5) * 4), forest = smooth(0.42, 0.62, n) * smooth(30, 60, a) * (1 - rock), earth = Math.max(smooth(0.35, 1, Math.abs(moved)) * 0.55 * (1 - rock), 0.3 * smooth(0.6, 0.75, fbm(x * 0.2, 5, z * 0.2, 44, 2)));
@@ -46,7 +46,7 @@ async function build(stage: Stage, v: Values) {
   const river2 = water(river, 9.5, 0, { resolution: 1024 });
   object.add(await terrain(w, { cover, centre: [0, -20], near: 105, cell: 1.0, radius: 720, tint: style.ground as [number, number, number] }), river2.object);
   // Woods on the slopes, thin on the meadow, and none on the line or in the way of the view.
-  const eye: [number, number, number] = [-38, 9.5, 62], r = random("valley/woods"), trees: Spot[] = [];
+  const eye: [number, number, number] = [-17, 8.2, 44], r = random("valley/woods"), trees: Spot[] = [];
   for (let i = 0; i < 9000 && trees.length < 1500; i++) {
     const near = i < 5200, x = near ? r.range(-230, 190) : r.range(-600, 600), z = near ? r.range(-240, 70) : r.range(-620, -120), y = w.ground(x, z), u = x - riverAt(z), a = Math.abs(u), steep = Math.hypot(w.ground(x + 1, z) - y, w.ground(x, z + 1) - y), thick = fbm(x * 0.018, 6, z * 0.018, 77, 3), on = w.nearest.find(x, z);
     if (steep > 1.05 || a < 15 || y > 175 || (on && Math.abs(on.off) < 11)) continue;
@@ -67,7 +67,7 @@ async function build(stage: Stage, v: Values) {
   if (engine.chimney) object.add(smoke.object);
   return {
     object, seconds,
-    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [middle.x * 0.2 + 12, height * 0.62, -46] as [number, number, number], fov: 46 },
+    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [middle.x * 0.2 + 4, height * 0.6, -50] as [number, number, number], fov: 50 },
     sample(t: number) {
       const at = head(t);
       all.forEach((q, i) => { const s = at + places[i]; q.object.visible = s > 0 && s < l.length; if (q.object.visible) q.put(l, s); });
@@ -85,7 +85,7 @@ async function build(stage: Stage, v: Values) {
 }
 export const valley: ShowScene = {
   id: "valley", title: "Over the valley", text: "One line, one valley, four ways to build. Change the height of the line and the bridge, the banks and the tunnel are worked out again. Each puff hangs where the chimney was when the piston let it go.",
-  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 15, camera: { position: [-38, 9.5, 62], target: [10, 14, -46], fov: 46 },
+  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 15, camera: { position: [-17, 8.2, 44], target: [2, 13.5, -50], fov: 50 },
   controls: [styleChoice, { key: "height", label: "Height of the line", type: "range", min: 12, max: 30, step: 1, value: 23, unit: "m" }, { key: "train", label: "Train", type: "choice", options: [{ value: "coaches", label: "Coaches" }, { value: "goods", label: "Goods" }], value: "coaches" }],
   build,
 };

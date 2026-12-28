@@ -36,9 +36,9 @@ function tree(seed: number, rich: number) {
       const a = turn + (i / count) * Math.PI * 2 + (r() - 0.5) * 0.5, l = reach * r.range(0.78, 1.15), lift = t > 0.8 ? 0.65 : t > 0.45 ? 0.05 : -0.22, cx = Math.cos(a), cz = Math.sin(a), k = r.int(0, 3), u0 = (k % 2) / 2, v0 = 1 - Math.floor(k / 2) / 2 - 0.5, half = l * 0.44, n = position.length / 3, dark = 0.5 + 0.35 * r();
       for (const q of [0, 0.5, 1]) for (const e of [-1, 0, 1]) {
         // It droops, lifts at its tip, and its sides hang.
-        const out = l * q, down = lift * out - l * 0.32 * q * q + l * 0.17 * q ** 4 - Math.abs(e) * half * 0.42 * (0.4 + q * 0.6), px = cx * out - cz * e * half, pz = cz * out + cx * e * half;
+        const out = l * q, down = lift * out - l * 0.32 * q * q + l * 0.17 * q ** 4 - Math.abs(e) * half * 0.85 * (0.45 + q * 0.55), px = cx * out - cz * e * half, pz = cz * out + cx * e * half;
         position.push(px, y + down, pz); normal.push(cx * 0.55 + px * 1.2, 0.72, cz * 0.55 + pz * 1.2); uv.push(u0 + ((e + 1) / 2) * 0.5, v0 + q * 0.5);
-        const b = dark * (0.42 + 0.85 * q); color.push(b, b, b);
+        const b = dark * (0.62 + 1.0 * q); color.push(b, b, b);
       }
       for (const row of [0, 1]) for (const o of [0, 1]) { const p = n + row * 3 + o; index.push(p, p + 3, p + 1, p + 1, p + 3, p + 4); }
     }
@@ -59,7 +59,7 @@ export function spruces(spots: Spot[], eye: [number, number, number], options: {
   for (const far of [false, true]) for (let k = 0; k < 3; k++) {
     const list = spots.filter((s, i) => i % 3 === k && Math.hypot(s.x - eye[0], s.z - eye[2]) > near === far);
     if (!list.length) continue;
-    const { needles: g, trunk: t } = tree(seed * 10 + k, far ? 13 : 30), a = new THREE.InstancedMesh(g, needles, list.length), b = new THREE.InstancedMesh(t, trunk, list.length), m = new THREE.Matrix4(), c = new THREE.Color();
+    const { needles: g, trunk: t } = tree(seed * 10 + k, far ? 17 : 38), a = new THREE.InstancedMesh(g, needles, list.length), b = new THREE.InstancedMesh(t, trunk, list.length), m = new THREE.Matrix4(), c = new THREE.Color();
     list.forEach((s, i) => { const w = s.size * r.range(0.85, 1.2) * (far ? 1.1 : 1); m.compose(new THREE.Vector3(s.x, s.y - 0.15, s.z), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.05, r() * 7, (r() - 0.5) * 0.05)), new THREE.Vector3(w, s.size, w)); a.setMatrixAt(i, m); b.setMatrixAt(i, m); a.setColorAt(i, c.setRGB(0.42, 0.52, 0.4).multiplyScalar(r.range(0.72, 1.3))); });
     a.userData.guide = b.userData.guide = true;
     a.castShadow = b.castShadow = true; a.receiveShadow = true;

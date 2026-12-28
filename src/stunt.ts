@@ -29,8 +29,18 @@ export const pieces = {
     // The bend is found once for a loop of length 1 and then scaled to the height.
     const shape = (u: number) => { const k = (x: number) => 1 + (sharp - 1) * Math.sin(Math.PI * x) ** 2; return k(u); }, n = 2000; let sum = 0; for (let i = 0; i < n; i++) sum += shape((i + 0.5) / n) / n;
     let a = 0, y = 0, top = 0; for (let i = 0; i < n; i++) { a += (shape((i + 0.5) / n) / sum / n) * Math.PI * 2; y += Math.sin(a) / n; top = Math.max(top, y); }
-    const length = height / top;
-    return { name: "loop", length, up: (u) => ((shape(u) / sum) * Math.PI * 2) / length, side: (u) => (aside / length ** 2) * Math.sin(u * Math.PI * 2) * 6 };
+    const length = height / top, bend = (u: number) => ((shape(u) / sum) * Math.PI * 2) / length, sway = (u: number) => (aside / length ** 2) * Math.sin(u * Math.PI * 2) * 6;
+    // Moving aside while upside down leaves the car a little askew. A share of each turn is added so that it leaves as it came.
+    let fix = [0, 0, 0];
+    const up = (u: number) => bend(u) + (fix[0] * bump(u)) / length, side = (u: number) => sway(u) + (fix[1] * bump(u)) / length, roll = (u: number) => (fix[2] * bump(u)) / length;
+    const askew = () => { let q = new THREE.Quaternion(); const n = 600, d = length / n; for (let i = 0; i < n; i++) { const u = (i + 0.5) / n, w = V(roll(u), -side(u), up(u)).multiplyScalar(d), a = w.length(); q = q.multiply(new THREE.Quaternion().setFromAxisAngle(w.divideScalar(a), a)); } if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); return [2 * q.x, 2 * q.y, 2 * q.z]; };
+    if (aside) for (let i = 0; i < 5; i++) {
+      const e = 1e-4, now = askew(), m = new THREE.Matrix3(), c: number[][] = [];
+      for (let k = 0; k < 3; k++) { fix[k] += e; c.push(askew().map((x, j) => (x - now[j]) / e)); fix[k] -= e; }
+      const step = V(now[0], now[1], now[2]).applyMatrix3(m.set(c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1], c[0][2], c[1][2], c[2][2]).invert());
+      fix = [fix[0] - step.x, fix[1] - step.y, fix[2] - step.z];
+    }
+    return { name: "loop", length, up, side, ...(aside ? { roll } : {}) };
   },
   /** A full roll about the direction of travel. */
   corkscrew: (length: number, hand: 1 | -1 = 1): Piece => ({ name: "corkscrew", length, roll: (u) => (hand * Math.PI * 2 * bump(u)) / length, up: (u) => 0.055 * ramp(u, 0.25) }),

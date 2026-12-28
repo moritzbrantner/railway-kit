@@ -7,6 +7,9 @@ import { layJunction, track } from "../src/track.ts";
 import { drawn } from "../src/train.ts";
 import { formationDepth } from "../src/works.ts";
 import { finishOf, styleChoice } from "./finish.ts";
+import { laying } from "./laying.ts";
+import { passing } from "./station.ts";
+import { stunts } from "./stunts.ts";
 import { valley } from "./valley.ts";
 
 const points: ShowScene = {
@@ -48,4 +51,4 @@ const engine: ShowScene = {
     };
   },
 };
-export const scenes: ShowScene[] = [valley, engine, points];
+export const scenes: ShowScene[] = [valley, passing, engine, points, laying, stunts];

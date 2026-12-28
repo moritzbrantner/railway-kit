@@ -20,10 +20,16 @@
     "@types/three": "0.188.0",
     "typescript": "7.1.2"
   },
-  "files": ["src", "LICENSE"],
+  "files": [
+    "src",
+    "LICENSE"
+  ],
   "sideEffects": false,
   "repository": {
     "type": "git",
     "url": "git+https://github.com/moritzbrantner/railway-kit.git"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
   }
 }
