@@ -86,7 +86,8 @@ export class Batch {
     const b = this.detail > 1 ? Math.min(bevel ?? Math.min(Math.min(...size) * 0.12, 0.012), Math.min(...size) * 0.45) : 0, h = size.map((n) => n / 2), r = this.random, off: V3 = [cx, cy, cz], shift: P2 = [r(), r()], s = this.span[role];
     const jig = loose ? Array.from({ length: 8 }, () => [(r() - 0.5) * loose, (r() - 0.5) * loose, (r() - 0.5) * loose] as V3) : undefined;
     const point = (axis: number, sign: V3): V3 => { const j = jig?.[(sign[0] > 0 ? 1 : 0) + (sign[1] > 0 ? 2 : 0) + (sign[2] > 0 ? 4 : 0)]; return [0, 1, 2].map((i) => off[i] + sign[i] * (i === axis ? h[i] : h[i] - b) + (j?.[i] ?? 0)) as V3; };
-    const long = size[0] >= size[1] && size[0] >= size[2] ? 0 : size[1] >= size[2] ? 1 : 2;
+    // Wood and metal have their grain along the longest side. Courses of stone and brick lie flat, however tall the block is.
+    const flat = role === "wall" || role === "brick", long = size[0] >= size[2] && (flat || size[0] >= size[1]) ? 0 : !flat && size[1] >= size[2] ? 1 : 2;
     const show = (points: V3[], way: V3, t: Tint) => {
       const [p0, p1, p2] = points, turn = e1.set(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]).cross(e2.set(p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2])).dot(q.set(...way)), loop = turn > 0 ? points : [...points].reverse();
       const major = [0, 1, 2].reduce((m, i) => (Math.abs(way[i]) > Math.abs(way[m]) + 1e-9 ? i : m), 0), rest = [0, 1, 2].filter((i) => i !== major), [ua, va] = rest[0] === long ? rest : rest[1] === long ? [rest[1], rest[0]] : major === 1 ? [0, 2] : major === 0 ? [2, 1] : [0, 1];
@@ -181,8 +182,8 @@ export class Batch {
       const near = face[which], n = loop.length, way = loop.map((a, i) => { const c = loop[(i + 1) % n], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1; return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l] as P2; });
       let along = 0;
       for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n, w = way[i], soft = (o: P2): P2 => (o[0] * w[0] + o[1] * w[1] > 0.86 ? [(o[0] + w[0]) / 2, (o[1] + w[1]) / 2] : w), na = soft(way[(i + n - 1) % n]), nb = soft(way[j]), l = Math.hypot(loop[j][0] - loop[i][0], loop[j][1] - loop[i][1]), u0 = along / s, u1 = (along + l) / s;
-        const strip = (p0: P2, z0: number, p1: P2, z1: number, lean: number, t: Tint, v0: number, v1: number) => this.face(role, [[...p0, z0], [...(p0 === near[i] ? near[j] : loop[j]), z0], [...p1, z1] as V3, [...(p1 === near[j] ? near[i] : loop[i]), z1]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], t, [[na[0], na[1], lean], [nb[0], nb[1], lean], [nb[0], nb[1], lean], [na[0], na[1], lean]].map((m) => { const k = Math.hypot(...m); return [m[0] / k, m[1] / k, m[2] / k] as V3; }));
+        const j = (i + 1) % n, w = way[i], soft = (o: P2): P2 => (o[0] * w[0] + o[1] * w[1] > 0.86 ? [(o[0] + w[0]) / 2, (o[1] + w[1]) / 2] : w), na = soft(way[(i + n - 1) % n]), nb = soft(way[j]), l = Math.hypot(loop[j][0] - loop[i][0], loop[j][1] - loop[i][1]), u0 = along / s, u1 = (along + l) / s, upright = (role === "wall" || role === "brick") && Math.abs(w[0]) > 0.7, climb = Math.sign(w[0]) || 1;
+        const strip = (p0: P2, z0: number, p1: P2, z1: number, lean: number, t: Tint, v0: number, v1: number) => this.face(role, [[...p0, z0], [...(p0 === near[i] ? near[j] : loop[j]), z0], [...p1, z1] as V3, [...(p1 === near[j] ? near[i] : loop[i]), z1]], upright ? [[v0, u0 * climb], [v0, u1 * climb], [v1, u1 * climb], [v1, u0 * climb]] : [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], t, [[na[0], na[1], lean], [nb[0], nb[1], lean], [nb[0], nb[1], lean], [na[0], na[1], lean]].map((m) => { const k = Math.hypot(...m); return [m[0] / k, m[1] / k, m[2] / k] as V3; }));
         strip(loop[i], -half + b, loop[j], half - b, 0, tint, 0, thickness / s);
         if (b) { strip(loop[i], half - b, near[j], half, 1, times(tint, 1.12), 0, b / s); if (back) strip(near[i], -half, loop[j], -half + b, -1, times(tint, 1.12), 0, b / s); }
         along += l;

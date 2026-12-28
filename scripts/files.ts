@@ -2,9 +2,11 @@
 // Each coarser level has to keep the colour of its materials and most of their surface. Every node that `data` names has to be
 // in every level, and a clip has to move it.
 import { type KitManifest, readGlb } from "@moritzbrantner/asset-kit-core";
+import { NodeIO } from "@gltf-transform/core";
+import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import * as THREE from "three";
 
-const root = process.argv[2] ?? "dist/kit", kit = (await Bun.file(`${root}/kit.json`).json()) as KitManifest, faults: string[] = [];
+const root = process.argv[2] ?? "dist/kit", io = new NodeIO().registerExtensions(ALL_EXTENSIONS), kit = (await Bun.file(`${root}/kit.json`).json()) as KitManifest, faults: string[] = [];
 type Look = Map<string, { area: number; tint: THREE.Vector3 }>;
 function look(scene: THREE.Object3D): Look {
   const out: Look = new Map(), p = [0, 1, 2].map(() => new THREE.Vector3()), t = new THREE.Vector3();
@@ -23,7 +25,7 @@ let files = 0, worst = 0, least = 1;
 for (const piece of kit.pieces.filter((p) => p.family !== "Finishes")) {
   let near: Look | undefined, whole = 0, before = Infinity;
   for (const f of piece.files) {
-    const { scene, clips } = await readGlb(new Uint8Array(await Bun.file(`${root}/${f.path}`).arrayBuffer())), seen = look(scene), say = (text: string) => faults.push(`${piece.key} ${f.level}: ${text}`);
+    const { scene, clips } = await readGlb(await io.writeBinary(await io.read(`${root}/${f.path}`))), seen = look(scene), say = (text: string) => faults.push(`${piece.key} ${f.level}: ${text}`);
     files++;
     if (f.triangles >= before) say(`${f.triangles} triangles are no fewer than ${before}`); before = f.triangles;
     for (const n of names(piece.data)) if (!scene.getObjectByName(n)) say(`node ${n} is missing`);

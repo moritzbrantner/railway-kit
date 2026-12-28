@@ -10,6 +10,8 @@
         "three": "0.188.0",
       },
       "devDependencies": {
+        "@gltf-transform/core": "4.5.1",
+        "@gltf-transform/extensions": "4.5.1",
         "@types/bun": "^1.5.0",
         "@types/three": "0.188.0",
         "typescript": "7.1.2",

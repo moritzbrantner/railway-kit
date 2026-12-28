@@ -83,7 +83,7 @@ export function lining(way: Way, from: number, to: number, s: Style, finish: Fin
   const { ends = [true, true], detail = 2, seed = 1 } = options, b = new Batch(s.span, `lining/${seed}/${from}`, detail), rows = rowsOf(way, () => 0, from, to, 2).map(({ p, right }) => { const l = Math.hypot(right.x, right.z); return { p, right: V(right.x / l, 0, right.z / l), up: V(0, 1, 0) }; }), hole = bore(s, detail), run = (to - from) / (rows.length - 1);
   const light = (i: number) => { const d = Math.min(ends[0] ? i * run : 999, ends[1] ? to - from - i * run : 999); return 0.05 + 0.75 * Math.exp(-d / 7); };
   // Read from right to left the section faces inwards.
-  b.sweep(s.portal === "timber" ? "plank" : s.portal === "stone" ? "brick" : "wall", rows, [...hole].reverse(), { closed: false, turned: true, tint: (i, k) => { const q = light(i) * (0.8 + 0.4 * fbm(i * 0.5, k * 0.5, 2, seed, 3)); return [q, q * 0.98, q * 0.95]; } });
+  b.sweep(s.portal === "timber" ? "plank" : s.portal === "stone" ? "brick" : "wall", rows, [...hole].reverse(), { closed: false, tint: (i, k) => { const q = light(i) * (0.8 + 0.4 * fbm(i * 0.5, k * 0.5, 2, seed, 3)); return [q, q * 0.98, q * 0.95]; } });
   if (s.portal === "timber") rows.forEach((r, i) => { if (i % 1 === 0 && i > 0 && i * run < 30) { const m = new THREE.Matrix4().makeBasis(V(r.right.z, 0, -r.right.x), V(0, 1, 0), r.right).setPosition(r.p); const before = b.tint; b.tint = times([1, 1, 1], Math.min(1, light(i) + 0.05)); b.within(m, () => frame(b, s, 0)); b.tint = before; } });
   return b.build(finish, "lining");
 }

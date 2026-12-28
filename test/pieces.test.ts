@@ -36,3 +36,23 @@ for (const s of styles) {
     expect(loop.end.ahead[0]).toBeCloseTo(1, 4); expect(loop.leastSpeedMetresPerSecond).toBeGreaterThan(12); expect(loop.leastSpeedMetresPerSecond).toBeLessThan(17.2);
   });
 }
+
+test("courses of stone and brick lie flat on every upright wall", () => {
+  const p = [0, 1, 2].map(() => new THREE.Vector3());
+  for (const s of styles) for (const piece of piecesOf(s, plain())) {
+    let all = 0, turned = 0; piece.model.updateMatrixWorld(true);
+    piece.model.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh || !/^(wall|brick)$/.test((m.material as THREE.Material).name)) return;
+      const { position, uv } = m.geometry.attributes, index = m.geometry.index!;
+      for (let i = 0; i < index.count; i += 3) {
+        const k = [0, 1, 2].map((j) => index.getX(i + j)); k.forEach((q, j) => p[j].fromBufferAttribute(position, q).applyMatrix4(m.matrixWorld));
+        const a = p[1].clone().sub(p[0]), b = p[2].clone().sub(p[0]), n = a.clone().cross(b), area = n.length() / 2;
+        if (area < 1e-3 || Math.abs(n.y) > area) continue;
+        // The direction in which the picture's height runs has to climb the wall.
+        const up = b.multiplyScalar(uv.getX(k[1]) - uv.getX(k[0])).sub(a.multiplyScalar(uv.getX(k[2]) - uv.getX(k[0])));
+        all += area; if (Math.abs(up.y) < 0.6 * up.length()) turned += area;
+      }
+    });
+    expect(turned, piece.key).toBeLessThanOrEqual(all * 0.03);
+  }
+});

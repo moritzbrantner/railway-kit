@@ -75,6 +75,7 @@ import { engineOf } from "railway-kit/engines";
 import { coach } from "railway-kit/stock";
 import { drawn } from "railway-kit/train";
 
+const finish = plain();
 const train = [engineOf(alpine, finish), coach(alpine, finish), coach(alpine, finish)];
 const places = drawn(train.map((v) => v.spec), 0, 0);
 const draw = (head: number) => train.forEach((v, i) => v.put(line, head + places[i]));
