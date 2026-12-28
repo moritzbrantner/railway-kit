@@ -34,7 +34,7 @@ A style has its own gauge, limits, rail, bridges, engine and signals. It is not 
 
 ## Use the files in a game
 
-Download the archive from the [latest release](https://github.com/moritzbrantner/railway-kit/releases/latest). Files are glTF 2.0 with KTX2 textures. Lengths are in metres, Y is up, and vehicles face along X. The tops of the rails are at Y = 0.
+Download the archive from the [latest release](https://github.com/moritzbrantner/railway-kit/releases/latest). Files are glTF 2.0 with KTX2 textures. Lengths are in metres, Y is up, and vehicles and tunnel portals face along X. Signals face the other way, towards the train that comes. The tops of the rails are at Y = 0.
 
 `kit.json` lists each piece with its levels of detail, its size, its shapes for collision, its clips and its `data`:
 

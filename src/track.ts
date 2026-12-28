@@ -307,7 +307,7 @@ export function layJunction(j: Junction, s: Style, finish: Finish, options: { ba
   } };
 }
 /** The seat of a left rail: the same part mirrored, with its faces turned the right way out. */
-function mirrorOf(_: Batch, s: Style) { const m = new Batch(s.span, "seat-left"); m.within(new THREE.Matrix4().makeScale(1, 1, -1), () => fastening(m, s)); return m; }
+function mirrorOf(of: Batch, s: Style) { const m = new Batch(s.span, "seat-left", of.detail); m.within(new THREE.Matrix4().makeScale(1, 1, -1), () => fastening(m, s)); return m; }
 /** What throws the blades: a lever with a weight, or a motor in a case. */
 function pointMachine(b: Batch, s: Style, z: number) {
   const y = -seatOf(s), side = Math.sign(z);
