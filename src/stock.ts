@@ -223,7 +223,7 @@ export function coach(s: Style, finish: Finish, o: CoachOptions = {}): Vehicle {
   if (modern) for (const x of [-5.5, 5.5]) b.box("paint", [x, crown + 0.06, 0], [4.2, 0.22, 1.5], { bevel: 0.06, tint: [0.6, 0.62, 0.64] });
   if (narrow || west) { b.latheTo("iron", [hc - 0.8, topY - 0.1, 0.5], [hc - 0.8, 9, 0.5], [[0.05, 0], [0.05, 0.42], [0.09, 0.43], [0.1, 0.47], [0, 0.55]], { sides: 12 }); }
   // Seats, so that there is something behind the glass.
-  if (small) for (let i = 0; i < bays; i++) for (const z of [-1, 1]) { const x = wx(i) + pitch * 0.5; if (i === bays - 1) continue; b.box("plank", [x, floor + 0.6, z * (half - 0.62)], [0.09, 1.05, 0.9], { bevel: 0.02, tint: modern ? [0.25, 0.4, 0.7] : [0.7, 0.5, 0.32] }); b.box("plank", [x, floor + 0.42, z * (half - 0.62)], [0.86, 0.07, 0.9], { bevel: 0.015, tint: modern ? [0.25, 0.4, 0.7] : [0.7, 0.5, 0.32] }); }
+  for (let i = 0; i < bays; i++) for (const z of [-1, 1]) { const x = wx(i) + pitch * 0.5; if (i === bays - 1) continue; b.box("plank", [x, floor + 0.6, z * (half - 0.62)], [0.09, 1.05, 0.9], { bevel: 0.02, tint: modern ? [0.25, 0.4, 0.7] : [0.7, 0.5, 0.32] }); b.box("plank", [x, floor + 0.42, z * (half - 0.62)], [0.86, 0.07, 0.9], { bevel: 0.015, tint: modern ? [0.25, 0.4, 0.7] : [0.7, 0.5, 0.32] }); }
   return stock.done(length, narrow ? 12 : modern ? 42 : 24, [0, 1]);
 }
 

@@ -144,7 +144,7 @@ export function stuntTrack(way: Way, s: Style, finish: Finish, options: { gauge?
   for (let i = 0; i < ties; i++) {
     const f = way.at((way.length * (i + 0.5)) / ties); m.makeBasis(f.ahead, f.up, f.right).setPosition(f.p);
     b.within(m, () => {
-      if (wood) { b.beam("plank", [0, -0.17, -gauge / 2 - 0.3], [0, -0.17, gauge / 2 + 0.3], 0.16, 0.11, { tint: times([1, 0.92, 0.84], 0.8 + 0.3 * b.random()) }); for (const z of [-1, 1]) if (detail > 1) b.box("iron", [0, -0.1, z * (gauge / 2 + 0.035)], [0.09, 0.05, 0.17], { bevel: 0.01 }); }
+      if (wood) { b.beam("plank", [0, -0.17, -gauge / 2 - 0.3], [0, -0.17, gauge / 2 + 0.3], 0.16, 0.11, { tint: times([1, 0.92, 0.84], 0.8 + 0.3 * b.random()) }); for (const z of [-1, 1]) b.box("iron", [0, -0.1, z * (gauge / 2 + 0.035)], [0.09, 0.05, 0.17], { bevel: 0.01 }); }
       else for (const z of [-1, 1]) { b.rod("paint", [0, -0.09, z * (gauge / 2 + 0.02)], [0, -0.52, z * 0.09], 0.036, { tint: main, sides: 7 }); if (z > 0) b.rod("paint", [0, -0.09, -gauge / 2], [0, -0.09, gauge / 2], 0.03, { tint: main, sides: 7 }); }
     });
   }

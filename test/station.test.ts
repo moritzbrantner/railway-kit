@@ -1,7 +1,10 @@
 import { expect, test } from "bun:test";
 import { Interlocking } from "../src/interlock.ts";
-import { station, wayOf } from "../src/station.ts";
-import { styles } from "../src/styles.ts";
+import { platformEdge, station, wayOf } from "../src/station.ts";
+import * as THREE from "three";
+import { engineOf } from "../src/engines.ts";
+import { coach, wagon } from "../src/stock.ts";
+import { plain, styles } from "../src/styles.ts";
 
 for (const s of styles) test(`${s.id}: the rails of a station join wherever its plan says so`, () => {
   const st = station(s), lock = new Interlocking(st.plan);
@@ -16,4 +19,7 @@ for (const s of styles) test(`${s.id}: the rails of a station join wherever its 
   const mid = (st.platform[0] + st.platform[1]) / 2, two = st.ways.two.main, half = two.at(two.length / 2).p;
   expect(half.x).toBeCloseTo(mid, 3);
   expect(half.z).toBeCloseTo(st.apart, 3);
+});
+test("every vehicle passes a platform with a hand's width to spare, and its step is no higher than a person climbs", () => {
+  for (const s of styles) { const box = new THREE.Box3(), low = new THREE.Vector3(), { high, near } = platformEdge(s); let wide = 0; for (const c of [coach(s, plain(), { detail: 1 }), engineOf(s, plain()), wagon(s, plain(), "coal"), wagon(s, plain(), "van"), wagon(s, plain(), "flat")]) { c.object.updateMatrixWorld(true); c.object.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { low.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); box.expandByPoint(low); if (low.y < high + 0.05) wide = Math.max(wide, Math.abs(low.z)); } }); } expect(near - wide, `${s.id} below`).toBeGreaterThan(0.04); expect(near - wide, `${s.id} gap`).toBeLessThan(0.75); }
 });

@@ -41,9 +41,11 @@ export function layStation(st: Station, s: Style, finish: Finish, options: { det
 }
 
 const tone = (b: Batch, low = 0.84, more = 0.24): Tint => { const t = low + more * b.random(); return [t, t * 0.985, t * 0.95]; };
+/** Height of a platform over the rails, and how far its edge lies from the middle of the track. */
+export const platformEdge = (s: Style) => ({ high: s.id === "frontier" ? 0.3 : s.limits.gauge < 1.2 ? 0.36 : s.id === "electric" ? 0.76 : 0.86, near: s.limits.gauge < 1.2 ? 1.56 : 1.72 });
 /** A platform along X beside a track whose middle is at Z = 0. It lies on the side of +Z and is `wide` across. */
 export function platform(s: Style, finish: Finish, length: number, options: { wide?: number; detail?: number; shelter?: boolean } = {}): THREE.Group {
-  const { wide = 3, detail = 2, shelter = true } = options, b = new Batch(s.span, `platform/${s.id}`, detail), narrow = s.limits.gauge < 1.2, high = s.id === "frontier" ? 0.3 : narrow ? 0.36 : s.id === "electric" ? 0.76 : 0.86, near = narrow ? 1.5 : 1.72, wood = s.id === "frontier", foot = -formationDepth(s) - 0.2, h2 = length / 2;
+  const { wide = 3, detail = 2, shelter = true } = options, b = new Batch(s.span, `platform/${s.id}`, detail), narrow = s.limits.gauge < 1.2, { high, near } = platformEdge(s), wood = s.id === "frontier", foot = -formationDepth(s) - 0.2, h2 = length / 2;
   const row: Role = wood ? "plank" : "dressed";
   if (wood) { const n = Math.round(length / 0.24); for (let i = 0; i < n; i++) { const t = 0.72 + 0.4 * b.random(); b.box("plank", [-h2 + (length * (i + 0.5)) / n, high - 0.03, near + wide / 2], [length / n - 0.012, 0.06, wide + 0.04 * b.random()], { bevel: 0.008, tint: [t, t * 0.94, t * 0.86] }); } for (const z of [near + 0.1, near + wide - 0.1]) b.beam("timber", [-h2, high - 0.16, z], [h2, high - 0.16, z], 0.16, 0.2, { rough: 0.006 }); for (let x = -h2 + 0.3; x < h2; x += 2.4) for (const z of [near + 0.1, near + wide / 2, near + wide - 0.1]) b.beam("timber", [x, foot, z], [x, high - 0.25, z], 0.18, 0.18, { rough: 0.006 }); }
   else {

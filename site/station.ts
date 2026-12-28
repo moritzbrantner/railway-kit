@@ -44,7 +44,7 @@ async function build(stage: Stage, v: Values) {
   for (let i = 0; i < 7000 && trees.length < 1100; i++) { const near = i < 4200, x = near ? r.range(-190, end + 30) : r.range(-450, 650), z = near ? (r() < 0.75 ? r.range(-190, -13) : r.range(20, 120)) : r.range(-480, -130), y = w.ground(x, z), steep = Math.hypot(w.ground(x + 1, z) - y, w.ground(x, z + 1) - y); if (Math.abs(x - road) < 7 || steep > 1 || Math.hypot(x - box[0], z - box[1]) < 11 || (z > 0 && x < 130) || (Math.abs(z) < 14 && x < 60) || r() > smooth(0.4, 0.6, fbm(x * 0.03, 6, z * 0.03, 77, 3)) + 0.06) continue; trees.push({ x, y, z, size: r.range(8, 19) }); }
   object.add(spruces(trees, eye, { near: 75 }), grass(w.ground, cover, [eye[0] - 4, eye[2] - 3], { count: 6000, cards: 20000, reach: 14, far: 70, seed: 5, keepOff: (x, z) => Math.abs(x - road) < 2.7 || (z > -4.4 && z < 4.4) || (x > 10 && x < end - 130 && z > -4.4 && z < st.apart + 4.4) || Math.hypot(x - box[0], z - box[1]) < 4 }));
   // What stands beside the track.
-  const wide = st.apart - (narrow ? 3 : 3.44), island = platform(style, finish, st.platform[1] - st.platform[0] - 6, { wide }), cabin = signalBox(style, finish), gate = levelCrossing(style, finish, { wide: 5 });
+  const wide = st.apart - (narrow ? 3.12 : 3.44), island = platform(style, finish, st.platform[1] - st.platform[0] - 6, { wide }), cabin = signalBox(style, finish), gate = levelCrossing(style, finish, { wide: 5 });
   island.position.x = mid; cabin.position.set(box[0], w.ground(box[0], box[1] + 1.6) + 0.12, box[1]); cabin.rotation.y = Math.PI; gate.object.position.x = road;
   still.add(island, cabin); object.add(gate.object);
   const arms = Object.entries(st.plan.signals).map(([name, e]) => {

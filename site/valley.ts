@@ -42,24 +42,24 @@ const cover: Cover = (x, z, steep, moved) => {
 async function build(stage: Stage, v: Values) {
   const id = String(v.style), { style, finish } = await finishOf(stage, id), spot = spots[id], height = Number(v.height), object = new THREE.Group();
   const l = line([{ x: 215, z: spot.bend - 52 }, { x: 0, z: -52, radius: spot.radius }, { x: -330, z: spot.bend * 1.5 - 52 }], style.limits, { profile: [{ s: 0, y: height + 2.5 }, { s: 560, y: height - 1.5 }] });
-  const w = works(l, mountain, style), laid = lay(w, finish, { seed: 3, stones: 5 }), { p: middle } = l.at(l.length * 0.4);
+  const w = works(l, mountain, style), laid = lay(w, finish, { seed: 3, stones: 5 });
   object.add(join(laid.object));
   const river2 = water(river, 9.5, 0, { resolution: 1024 });
   object.add(await terrain(w, { cover, centre: [0, -20], near: 105, cell: 1.0, radius: 720, tint: style.ground as [number, number, number] }), river2.object);
   // Woods on the slopes, thin on the meadow, and none on the line or in the way of the view.
-  const eye: [number, number, number] = [-17, 8.2, 44], r = random("valley/woods"), trees: Spot[] = [];
+  const eye: [number, number, number] = [-34, 10.2, -4], r = random("valley/woods"), trees: Spot[] = [];
   for (let i = 0; i < 9000 && trees.length < 1500; i++) {
     const near = i < 5200, x = near ? r.range(-230, 190) : r.range(-600, 600), z = near ? r.range(-240, 70) : r.range(-620, -120), y = w.ground(x, z), u = x - riverAt(z), a = Math.abs(u), steep = Math.hypot(w.ground(x + 1, z) - y, w.ground(x, z + 1) - y), thick = fbm(x * 0.018, 6, z * 0.018, 77, 3), on = w.nearest.find(x, z);
     if (steep > 1.05 || a < 15 || y > 175 || (on && Math.abs(on.off) < 11)) continue;
     // A clear cone from the eye to the bridge.
     const dx = x - eye[0], dz = z - eye[2], d = Math.hypot(dx, dz);
-    if (z > -48 && x > -95 && x < 78 && r() > 0.03) continue;
-    if (d < 26) continue;
+    if (z > -50 && x > -70 && x < 90 && r() > 0.03) continue;
+    if (d < 22) continue;
     if (r() > smooth(0.38, 0.62, thick + (a > 60 ? 0.12 : -0.05)) + 0.03) continue;
     trees.push({ x, y, z, size: r.range(9, 20) * (0.7 + 0.5 * thick) * (1 - 0.45 * smooth(90, 170, y)) });
   }
   object.add(spruces(trees, eye, { near: 95 }));
-  object.add(grass(w.ground, cover, [eye[0] + 6, eye[2] - 12], { count: 7000, cards: 26000, reach: 17, far: 85, seed: 4, keepOff: (x, z) => Math.abs(x - riverAt(z)) < 8.5 }));
+  object.add(grass(w.ground, cover, [eye[0] + 7, eye[2] - 9], { count: 7000, cards: 26000, reach: 17, far: 85, seed: 4, keepOff: (x, z) => Math.abs(x - riverAt(z)) < 8.5 }));
   // The train.
   const engine = engineOf(style, finish), kinds = v.train === "goods", rest = Array.from({ length: spot.coaches + (kinds ? 3 : 0) }, (_, i) => (kinds ? wagon(style, finish, (["coal", "van", "flat"] as const)[i % 3], { seed: i + 1, detail: 1 }) : coach(style, finish, { seed: i + 1, detail: i < 2 ? 2 : 1 }))), all = [engine, ...(engine.tender ? [engine.tender] : []), ...rest], places = drawn(all.map((q) => q.spec), style.couplingSlack, 0), long = -places.at(-1)! + 20;
   object.add(...all.map((q) => q.object));
@@ -68,7 +68,7 @@ async function build(stage: Stage, v: Values) {
   if (engine.chimney) object.add(smoke.object);
   return {
     object, seconds,
-    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [middle.x * 0.2 + 4, height * 0.6, -50] as [number, number, number], fov: 50 },
+    camera: { position: [eye[0], eye[1], eye[2]] as [number, number, number], target: [2, height * 0.7, -52] as [number, number, number], fov: 50 },
     sample(t: number) {
       const at = head(t);
       all.forEach((q, i) => { const s = at + places[i]; q.object.visible = s > 0 && s < l.length; if (q.object.visible) q.put(l, s); });
@@ -86,7 +86,7 @@ async function build(stage: Stage, v: Values) {
 }
 export const valley: ShowScene = {
   id: "valley", title: "Over the valley", text: "One line, one valley, four ways to build. Change the height of the line and the bridge, the banks and the tunnel are worked out again. Each puff hangs where the chimney was when the piston let it go.",
-  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 15, camera: { position: [-17, 8.2, 44], target: [2, 13.5, -50], fov: 50 },
+  mood: "dusk", ground: "none", haze: 0.0011, duration: 60, start: 25, turnSky: -25, camera: { position: [-34, 10.2, -4], target: [2, 16, -52], fov: 50 },
   controls: [styleChoice, { key: "height", label: "Height of the line", type: "range", min: 12, max: 30, step: 1, value: 23, unit: "m" }, { key: "train", label: "Train", type: "choice", options: [{ value: "coaches", label: "Coaches" }, { value: "goods", label: "Goods" }], value: "coaches" }],
   build,
 };
