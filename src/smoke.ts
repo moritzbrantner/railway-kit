@@ -16,7 +16,7 @@ const vertex = /* glsl */ `
   attribute vec3 at; attribute vec4 look; varying vec2 spot; varying float fade, seed; varying float vDepth;
   void main() { seed = look.x; fade = look.z; spot = position.xy * 2.; float a = look.w; mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a)); vec4 view = modelViewMatrix * vec4(at, 1.); view.xy += m * position.xy * 2. * look.y; vDepth = -view.z; gl_Position = projectionMatrix * view; }`;
 const fragment = /* glsl */ `
-  uniform vec3 color, shade, haze; uniform float thick; uniform vec2 sun; varying vec2 spot; varying float fade, seed, vDepth;
+  uniform vec3 color, shade, haze; uniform float thick, light; uniform vec2 sun; varying vec2 spot; varying float fade, seed, vDepth;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }
   void main() {
@@ -25,7 +25,7 @@ const fragment = /* glsl */ `
     if (alpha < .004) discard;
     // The side towards the sun is bright. The other takes the colour of the sky.
     float lit = clamp(.5 + .55 * dot(spot, sun) + (cloud - .5) * 1.3, 0., 1.);
-    vec3 c = mix(shade, color, lit); c = mix(c, haze, 1. - exp(-vDepth * vDepth * thick * thick));
+    vec3 c = mix(shade, color, lit) * light; c = mix(c, haze, 1. - exp(-vDepth * vDepth * thick * thick));
     gl_FragColor = vec4(c, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -41,7 +41,9 @@ export class Smoke {
     this.geometry.setAttribute("at", this.at = new THREE.InstancedBufferAttribute(new Float32Array(this.most * 3), 3)); this.geometry.setAttribute("look", this.look = new THREE.InstancedBufferAttribute(new Float32Array(this.most * 4), 4));
     this.geometry.instanceCount = 0;
     const sun = new THREE.Vector2(...(o.sun ?? [0.6, 0.6]));
-    this.object = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(o.color ?? "#fff3e2").multiplyScalar(bright) }, shade: { value: new THREE.Color(o.shade ?? "#8f98a6").multiplyScalar(bright) }, sun: { value: sun }, haze: { value: new THREE.Color(o.haze?.color ?? "#8f98a6") }, thick: { value: o.haze?.thick ?? 0 } }, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false }));
+    this.object = new THREE.Mesh(this.geometry, new THREE.ShaderMaterial({ uniforms: { color: { value: new THREE.Color(o.color ?? "#fff3e2").multiplyScalar(bright) }, shade: { value: new THREE.Color(o.shade ?? "#8f98a6").multiplyScalar(bright) }, sun: { value: sun }, haze: { value: new THREE.Color(o.haze?.color ?? "#8f98a6") }, thick: { value: o.haze?.thick ?? 0 }, light: { value: 1 } }, vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false }));
+    // Steam has no light of its own. It follows the light of the sky, so that it does not glow at night.
+    this.object.onBeforeRender = (_, scene, __, ___, material) => { (material as THREE.ShaderMaterial).uniforms.light.value = Math.min(1, (scene as THREE.Scene).environmentIntensity / 0.6) ** 1.6; (material as THREE.ShaderMaterial).uniformsNeedUpdate = true; };
     this.object.name = "smoke"; this.object.frustumCulled = false; this.object.renderOrder = 10; this.object.userData.guide = true;
   }
   show(puffs: Puff[], wind: THREE.Vector3) {

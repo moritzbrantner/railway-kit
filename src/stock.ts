@@ -177,7 +177,7 @@ export function coach(s: Style, finish: Finish, o: CoachOptions = {}): Vehicle {
       // A band of colour, doors flush with the side, and a grab rail beside each.
       b.box("enamel", [0, floor + 0.18, half + 0.001], [hc * 2 - 0.02, 0.24, 0.006], { bevel: 0, tint: second });
       for (const e of [-1, 1]) { const x = e * (hc - 0.85); b.box("enamel", [x, floor + 1.02, half + 0.004], [0.92, 2.02, 0.02], { bevel: 0.01, tint: second }); b.box("glass", [x, floor + 1.4, half + 0.012], [0.42, 0.82, 0.014], { bevel: 0 }); b.rod("rod", [x - e * 0.55, floor + 0.7, half + 0.05], [x - e * 0.55, floor + 1.5, half + 0.05], 0.016); }
-      if (small) for (let i = 0; i <= bays; i++) b.box("soot", [wx(0) - pitch / 2 + i * pitch, (sill + head) / 2, half + 0.0015], [pitch - pane + 0.004, head - sill + 0.1, 0.003], { bevel: 0, tint: [1.6, 1.6, 1.7] });
+      for (let i = 0; i <= bays; i++) b.box("soot", [wx(0) - pitch / 2 + i * pitch, (sill + head) / 2, half + 0.0015], [pitch - pane + 0.004, head - sill + 0.1, 0.003], { bevel: 0, tint: [1.6, 1.6, 1.7] });
     } else {
       // Mouldings over the joints of the boards, and doors with handles.
       const line = (y: number, h: number, t: Tint) => b.box("boards", [0, y, half + 0.008], [hc * 2, h, 0.022], { bevel: 0.006, tint: t });
