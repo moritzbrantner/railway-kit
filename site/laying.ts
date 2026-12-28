@@ -6,6 +6,7 @@ import { engineOf } from "../src/engines.ts";
 import type { Ground } from "../src/line.ts";
 import { Batch } from "../src/mesh.ts";
 import { fbm, smooth } from "../src/noise.ts";
+import { join } from "../src/join.ts";
 import { lay } from "../src/railway.ts";
 import { seek } from "../src/seek.ts";
 import { coach } from "../src/stock.ts";
@@ -24,7 +25,7 @@ async function build(stage: Stage, v: Values) {
   const { style, finish } = await finishOf(stage, String(v.style)), seed = Number(v.seed), ground = hills(seed), radius = Number(v.radius), limits = { ...style.limits, grade: Number(v.grade) / 100 }, object = new THREE.Group(), end = 235;
   const found = seek({ x: -end, z: 0 }, { x: end, z: 0 }, limits, ground, { seed, tries: 26, corners: 2, radius, stray: 95, step: 20 }), l = found.line, w = works(l, ground, style), laid = lay(w, finish, { seed, stones: 0, detail: 1 });
   const cover: Cover = (x, z, steep, moved) => { const n = fbm(x * 0.05, 2, z * 0.05, 41, 3), rock = smooth(0.85, 1.3, steep + (n - 0.5) * 0.5), forest = smooth(0.38, 0.72, n) * (1 - rock); return [forest * 0.85, Math.min(1, smooth(0.25, 0.9, Math.abs(moved)) * 0.85) * (1 - rock), rock, 0]; };
-  object.add(laid.object, await terrain(w, { cover, centre: [0, 10], near: 130, cell: 1.15, radius: 620, tint: style.ground as [number, number, number] }));
+  object.add(join(laid.object), await terrain(w, { cover, centre: [0, 10], near: 130, cell: 1.15, radius: 620, tint: style.ground as [number, number, number] }));
   const r = random(`laying/${seed}`), trees: Spot[] = [], eye: [number, number, number] = [-95, 52, 118];
   for (let i = 0; i < 7000 && trees.length < 1500; i++) { const near = i < 5000, x = r.range(-1, 1) * (near ? 270 : 560), z = near ? r.range(-220, 150) : r.range(-560, -200), y = w.ground(x, z), on = w.nearest.find(x, z), steep = Math.hypot(w.ground(x + 1, z) - y, w.ground(x, z + 1) - y); if ((on && Math.abs(on.off) < 12) || steep > 1 || r() > smooth(0.44, 0.62, fbm(x * 0.05, 2, z * 0.05, 41, 3)) + 0.02) continue; trees.push({ x, y, z, size: r.range(6, 14) }); }
   object.add(spruces(trees, eye, { near: 60 }));

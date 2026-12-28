@@ -7,6 +7,7 @@ import { type Call, Interlocking, playStation } from "../src/interlock.ts";
 import { type Ground, line } from "../src/line.ts";
 import { fbm, smooth } from "../src/noise.ts";
 import { lay } from "../src/railway.ts";
+import { join } from "../src/join.ts";
 import { levelCrossing, signal } from "../src/signals.ts";
 import { beats, Smoke } from "../src/smoke.ts";
 import { layStation, platform, signalBox, station, wayOf } from "../src/station.ts";
@@ -36,7 +37,7 @@ async function build(stage: Stage, v: Values) {
   const l = line([{ x: -150, z: 0 }, { x: end, z: 0 }], { ...style.limits }, { profile: [{ s: 0, y: 0 }, { s: end + 150, y: 0 }] }), w = works(l, shelf(style, end, 150, st.apart, road), style);
   // The part between the hills is laid by the plan of the station, and the ends by the line.
   const tunnels = w.spans.filter((q) => q.kind === "tunnel" || q.kind === "cutting"), laid = layStation(st, style, finish, { stones: 6 });
-  object.add(laid.object, lay({ ...w, spans: tunnels }, finish, { stones: 0, detail: 1, gaps: [[0, l.length]], wires: false }).object);
+  const still = new THREE.Group(); still.add(laid.object, lay({ ...w, spans: tunnels }, finish, { stones: 0, detail: 1, gaps: [[0, l.length]], wires: false }).object);
   const cover: Cover = (x, z, steep, moved) => { const n = fbm(x * 0.07, 2, z * 0.07, 41, 3), across = z > 0 ? z - st.apart : -z, on = 1 - smooth(2.1, 3, Math.abs(x - road) + (n - 0.5)), yard = (1 - smooth(3.4, 7, across + (n - 0.5) * 5)) * smooth(-14, -4, x) * smooth(end - 130, end - 150, x), rock = Math.max(smooth(0.9, 1.35, steep + (n - 0.5) * 0.4), smooth(-0.8, -2, moved) * 0.7), forest = smooth(0.44, 0.6, n) * smooth(14, 40, across) * (1 - rock); return [forest * 0.9 * (1 - on), Math.max(on, yard * 0.8, smooth(0.4, 1, Math.abs(moved)) * 0.5), rock * (1 - on), 0]; };
   object.add(await terrain(w, { cover, centre: [mid - 30, 8], near: 95, cell: 0.9, radius: 620, tint: style.ground as [number, number, number] }));
   const eye: [number, number, number] = [23, 3.1, 11.5], r = random("station/woods"), trees: Spot[] = [], box: [number, number] = [-3.6, narrow ? -5.4 : -6.2];
@@ -45,7 +46,7 @@ async function build(stage: Stage, v: Values) {
   // What stands beside the track.
   const wide = st.apart - (narrow ? 3 : 3.44), island = platform(style, finish, st.platform[1] - st.platform[0] - 6, { wide }), cabin = signalBox(style, finish), gate = levelCrossing(style, finish, { wide: 5 });
   island.position.x = mid; cabin.position.set(box[0], w.ground(box[0], box[1] + 1.6) + 0.12, box[1]); cabin.rotation.y = Math.PI; gate.object.position.x = road;
-  object.add(island, cabin, gate.object);
+  still.add(island, cabin); object.add(gate.object);
   const arms = Object.entries(st.plan.signals).map(([name, e]) => {
     const [section, x] = e.split("."), way = st.ways[section].main, f = way.at(x === "a" ? 0.5 : way.length - 0.5), g = signal(style, finish), east = x === "b", side = section === "one" ? -1 : 1, away = narrow ? 2.3 : 2.7;
     g.object.position.copy(f.p).add(new THREE.Vector3(name === "home-west" ? -6 : name === "home-east" ? 5 : 0, -formationDepth(style), side * away * (name === "home-west" ? 1 : 1)));
@@ -53,7 +54,8 @@ async function build(stage: Stage, v: Values) {
     object.add(g.object);
     return { name, g };
   });
-  if (style.wires) { const whole = st.ways, two = wires(whole.two.main, style, finish, 2, whole.two.main.length - 2, { seed: 4 }); object.add(two.object, wires(l, style, finish, 4, l.length - 4, { side: -1, seed: 3, hung: (s) => w.kindAt(s).kind === "tunnel" || Math.abs(s - 150 - box[0]) < 7 }).object); }
+  if (style.wires) { const whole = st.ways, two = wires(whole.two.main, style, finish, 2, whole.two.main.length - 2, { seed: 4 }); still.add(two.object, wires(l, style, finish, 4, l.length - 4, { side: -1, seed: 3, hung: (s) => w.kindAt(s).kind === "tunnel" || Math.abs(s - 150 - box[0]) < 7 }).object); }
+  object.add(join(still, [...Object.values(laid.points).flatMap((q) => q.blades), "stretcher"]));
   // Two trains and their timetable.
   const steam = engineOf(style, finish), other = engineOf(style, finish, { seed: 2, detail: 1 }), set = (e: typeof steam, rest: Vehicle[]) => [e, ...(e.tender ? [e.tender] : []), ...rest], up = set(steam, [1, 2].map((k) => coach(style, finish, { seed: k }))), down = set(other, id === "electric" ? [3, 4].map((k) => coach(style, finish, { seed: k, detail: 1 })) : (["coal", "van", "flat", "coal"] as const).map((k, i) => wagon(style, finish, k, { seed: i + 3 })));
   const long = (q: Vehicle[]) => q.reduce((n, x) => n + x.spec.length, 0), first = v.first === "goods", calls: Call[] = [{ train: "up", start: { section: "west", toward: "b" }, routes: ["home-west>one-east", "one-east>east.b"], length: long(up), speed: 9.5, waits: [0, 12], from: first ? 22 : 0 }, { train: "down", start: { section: "east", toward: "a" }, routes: ["home-east>two-west", "two-west>west.a"], length: long(down), speed: 9.5, waits: [0, 7], from: first ? 0 : 16 }], seconds = 110, play = playStation(lock, calls, seconds), last = play.moments.at(-1)!;

@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { engineOf } from "../src/engines.ts";
 import { type Ground, line } from "../src/line.ts";
 import { fbm, smooth } from "../src/noise.ts";
+import { join } from "../src/join.ts";
 import { lay } from "../src/railway.ts";
 import { beats, Smoke } from "../src/smoke.ts";
 import { coach, wagon } from "../src/stock.ts";
@@ -42,7 +43,7 @@ async function build(stage: Stage, v: Values) {
   const id = String(v.style), { style, finish } = await finishOf(stage, id), spot = spots[id], height = Number(v.height), object = new THREE.Group();
   const l = line([{ x: 215, z: spot.bend - 52 }, { x: 0, z: -52, radius: spot.radius }, { x: -330, z: spot.bend * 1.5 - 52 }], style.limits, { profile: [{ s: 0, y: height + 2.5 }, { s: 560, y: height - 1.5 }] });
   const w = works(l, mountain, style), laid = lay(w, finish, { seed: 3, stones: 5 }), { p: middle } = l.at(l.length * 0.4);
-  object.add(laid.object);
+  object.add(join(laid.object));
   const river2 = water(river, 9.5, 0, { resolution: 1024 });
   object.add(await terrain(w, { cover, centre: [0, -20], near: 105, cell: 1.0, radius: 720, tint: style.ground as [number, number, number] }), river2.object);
   // Woods on the slopes, thin on the meadow, and none on the line or in the way of the view.

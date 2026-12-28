@@ -98,7 +98,7 @@ export function steamEngine(s: Style, finish: Finish, options: { detail?: number
 
   // Boiler, firebox, smokebox.
   const sides = small ? 40 : 16, along = (role: Role, x: number, profile: P2[], tint: Tint, y = B.y) => b.latheTo(role, [x, y, 0], [99, y, 0], profile, { sides, tint });
-  const jacket: Role = "enamel", boilerTint: Tint = west ? [0.52, 0.6, 0.7] : green, bx = west ? -1.75 : s.id === "victorian" ? -1.9 : B.back;
+  const jacket: Role = "enamel", boilerTint: Tint = west ? [0.3, 0.37, 0.46] : green, bx = west ? -1.75 : s.id === "victorian" ? -1.9 : B.back;
   along(jacket, bx, [[B.r, 0], [B.r, B.box - bx]], boilerTint);
   along("soot", B.box, [[B.r, -0.01], [B.r + 0.035, 0], [B.r + 0.035, B.front - B.box - 0.02], [B.r + 0.015, B.front - B.box], [0, B.front - B.box]], [1.7, 1.7, 1.75]);
   if (small) { for (const x of [B.box + 0.05, B.front - 0.07]) b.rivets("soot", circle(B.r + 0.035, 44).map(([u, v]): V3 => [x, B.y + v, u]), 0.012, [0, 1, 0], [1.8, 1.8, 1.8]); }
@@ -276,7 +276,7 @@ export function steamEngine(s: Style, finish: Finish, options: { detail?: number
 function spring(b: Batch, x: number, y: number, z: number) { for (let i = 0; i < 5; i++) b.box("iron", [x, y - i * 0.018, z], [0.86 - i * 0.14, 0.014, 0.08], { bevel: 0.002 }); b.box("iron", [x, y - 0.04, z], [0.09, 0.13, 0.1], { bevel: 0.008 }); }
 
 function tender(s: Style, finish: Finish, p: Plan, options: { detail?: number; seed?: number }): Vehicle {
-  const { detail = 2, seed = 1 } = options, stock = new Stock(s, finish, "tender", detail, seed), b = stock.body, west = s.id === "frontier", small = detail > 1, long = west ? 5.4 : 6.1, hb = long / 2, half = p.half - 0.06, floor = west ? 1.12 : 1.34, high = west ? 2.42 : 2.72, green = west ? ([0.52, 0.6, 0.7] as Tint) : s.colours.engine, gold = s.colours.lining, red = s.colours.frame, reach = 0.48;
+  const { detail = 2, seed = 1 } = options, stock = new Stock(s, finish, "tender", detail, seed), b = stock.body, west = s.id === "frontier", small = detail > 1, long = west ? 5.4 : 6.1, hb = long / 2, half = p.half - 0.06, floor = west ? 1.12 : 1.34, high = west ? 2.42 : 2.72, green = west ? ([0.3, 0.37, 0.46] as Tint) : s.colours.engine, gold = s.colours.lining, red = s.colours.frame, reach = 0.48;
   if (west) for (const e of [1, -1]) bogie(stock, e * 1.45, 1.4, 0.38, "bar", red);
   else {
     const t = stock.truck({ at: 0, axles: [1.95, 0, -1.95], radius: 0.6 }), z = s.limits.gauge / 2 + 0.2; for (const a of t.axles) wheelset(a.batch, s, { radius: 0.6, spokes: 12, tint: green });
