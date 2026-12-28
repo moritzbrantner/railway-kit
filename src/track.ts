@@ -74,7 +74,7 @@ function fastening(b: Batch, s: Style) {
         b.box("iron", [0, 0.012, z * (f + 0.036)], [0.075, 0.034, 0.03], { bevel: 0.006 });
         b.box("boards", [0, 0.012, z * (f + 0.004)], [0.1, 0.03, 0.028], { tint: [0.16, 0.19, 0.24], bevel: 0.004 });
         const at = (x: number, y: number, d: number): V3 => [x, y, z * (f + d)];
-        b.tube("rust", [at(-0.055, 0.03, 0.045), at(0.05, 0.03, 0.045), at(0.075, 0.045, 0.02), at(0.045, 0.045, -0.015), at(0.005, 0.034, -0.018), at(-0.03, 0.05, 0.0), at(-0.05, 0.048, 0.03)], 0.0085, { sides: 6, bend: 0.025, steps: 3 });
+        b.tube("rust", [at(-0.055, 0.03, 0.045), at(0.05, 0.03, 0.045), at(0.075, 0.045, 0.02), at(0.045, 0.045, -0.015), at(0.005, 0.034, -0.018), at(-0.03, 0.05, 0.0), at(-0.05, 0.048, 0.03)], 0.0085, { sides: 5, bend: 0.025, steps: 1 });
       }
   }
 }
@@ -95,6 +95,7 @@ export function sleeperUnit(b: Batch, s: Style, options: { from?: number; to?: n
 }
 
 export const matrixOf = ({ p, ahead, up, right }: Frame) => new THREE.Matrix4().makeBasis(ahead, up, right).setPosition(p);
+const take = (into: THREE.Group, from: THREE.Object3D) => { for (const child of [...from.children]) into.add(child); };
 /** Draw what a batch holds at many places, one instanced mesh for each role. */
 export function scatter(b: Batch, finish: Finish, places: THREE.Matrix4[], name: string): THREE.Group {
   const group = new THREE.Group();
@@ -154,16 +155,16 @@ export function stones(way: Way, s: Style, finish: Finish, from: number, to: num
     q.setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6));
     places[r.int(0, kinds - 1)].push(new THREE.Matrix4().compose(at.p.addScaledVector(at.right, z).addScaledVector(at.up, y + size * 0.35), q, new THREE.Vector3(size * r.range(0.9, 1.5), size * r.range(0.6, 1), size)));
   }
-  places.forEach((list, k) => { if (!list.length) return; const b = new Batch(s.span, `stone/${k}`); lump(b, k); group.add(...scatter(b, finish, list, "stones").children); });
+  places.forEach((list, k) => { if (!list.length) return; const b = new Batch(s.span, `stone/${k}`); lump(b, k); take(group, scatter(b, finish, list, "stones")); });
   group.name = "stones";
   return group;
 }
 /** A broken stone of about one metre, to be made smaller. */
 export function lump(b: Batch, seed: number, role: Role = "ballast", detail = 0) {
-  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, tone = 0.75 + 0.5 * b.random();
+  const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, tone = 0.72 + 0.28 * b.random();
   for (let i = 0; i + 2 < p.count; i += 3) {
     const c = [0, 1, 2].map((k): V3 => { const v = [p.getX(i + k), p.getY(i + k), p.getZ(i + k)], n = 0.68 + 0.5 * fbm(v[0] * 1.7 + seed * 9.1, v[1] * 1.7, v[2] * 1.7, seed, 2); return [v[0] * n, v[1] * n, v[2] * n]; });
-    b.face(role, c, c.map(([x, y, z]): P2 => [x * 0.03 + seed * 0.37 + z * 0.02, y * 0.03 + seed * 0.21]), [tone, tone, tone]);
+    b.face(role, c, c.map(([x, y, z]): P2 => [x * 0.12 + seed * 0.37 + z * 0.05, y * 0.12 + seed * 0.21]), [tone, tone, tone]);
   }
 }
 
@@ -178,14 +179,14 @@ export function track(way: Way, s: Style, finish: Finish, options: TrackOptions 
   if (options.sleepers !== false) {
     const places = sleeperPlaces(to - from, s, from), kinds = detail > 1 ? 5 : 2, r = random(`sleepers/${seed}`), lists: THREE.Matrix4[][] = Array.from({ length: kinds }, () => []);
     for (const at of places) lists[r.int(0, kinds - 1)].push(matrixOf(way.at(at)));
-    lists.forEach((list, k) => { const u = new Batch(s.span, `sleeper/${seed}/${k}`, detail); sleeperUnit(u, s); group.add(...scatter(u, finish, list, "sleepers").children); });
+    lists.forEach((list, k) => { const u = new Batch(s.span, `sleeper/${seed}/${k}`, detail); sleeperUnit(u, s); take(group, scatter(u, finish, list, "sleepers")); });
   }
   if (detail > 1) {
     const u = new Batch(s.span, "fishplate");
     fishplate(u, s);
     const flip = new THREE.Matrix4().makeRotationY(Math.PI);
-    group.add(...scatter(u, finish, jointPlaces(to - from, s, from).map(({ s: at, side }) => { const m = matrixOf(way.at(at)); return m.multiply(side > 0 ? new THREE.Matrix4() : flip).multiply(new THREE.Matrix4().makeTranslation(0, 0, half)); }), "joints").children);
-    if (options.ballast !== false && options.stones !== 0) group.add(...stones(way, s, finish, from, to, options).children);
+    take(group, scatter(u, finish, jointPlaces(to - from, s, from).map(({ s: at, side }) => { const m = matrixOf(way.at(at)); return m.multiply(side > 0 ? new THREE.Matrix4() : flip).multiply(new THREE.Matrix4().makeTranslation(0, 0, half)); }), "joints"));
+    if (options.ballast !== false && options.stones !== 0) take(group, stones(way, s, finish, from, to, options));
   }
   return group;
 }
@@ -245,7 +246,7 @@ export function layJunction(j: Junction, s: Style, finish: Finish, options: { ba
   // Blades: planed to nothing at the tip, joined by stretcher bars, moved from the side.
   const nodes: { node: THREE.Group; blade: Blade; angle: number }[] = [];
   j.blades.forEach((blade, i) => {
-    const way = j.routes[blade.route], heel = way.at(blade.to), home = matrixOf(place(way, blade.to, blade.side * half)).setPosition(place(way, blade.to, blade.side * half).p), back = home.clone().invert(), c = new Batch(s.span, `blade/${i}`, detail), length = blade.to - blade.from, steps = Math.max(10, Math.ceil(length / 0.3)), at = (k: number) => blade.from + 0.02 + ((length - 0.03) * k) / steps;
+    const way = j.routes[blade.route], home = matrixOf(place(way, blade.to, blade.side * half)).setPosition(place(way, blade.to, blade.side * half).p), back = home.clone().invert(), c = new Batch(s.span, `blade/${i}`, detail), length = blade.to - blade.from, steps = Math.max(10, Math.ceil(length / 0.3)), at = (k: number) => blade.from + 0.02 + ((length - 0.03) * k) / steps;
     c.within(back, () => {
       rail(c, s, Array.from({ length: steps + 1 }, (_, k) => place(way, at(k), blade.side * half)), blade.side, { wide: (k) => blade.wide(at(k)) });
       // Lugs for the stretcher bars.
@@ -260,7 +261,6 @@ export function layJunction(j: Junction, s: Style, finish: Finish, options: { ba
     object.add(node);
     // Open means towards the middle of the track, so each blade turns the other way.
     nodes.push({ node, blade, angle: Math.atan(blade.throw / length) * blade.side });
-    void heel;
   });
   let bars: THREE.Group | undefined;
   if (j.blades.length) {

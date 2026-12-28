@@ -12,8 +12,8 @@ export type Works = {
   /** The land with its banks and cuttings. */
   ground: Ground; natural: Ground;
   kindAt(s: number): Span;
-  /** True where the land has to be left open, because a tunnel runs in under it there. */
-  open(x: number, y: number, z: number): boolean;
+  /** Where the line goes in under a hill, and which way that is: 1 along the line, -1 against it. The ground steps up there, so a mesh of it has to break along the portal. */
+  mouths: { s: number; dir: 1 | -1 }[];
   nearest: Nearest;
   /** Cubic metres dug and filled. */
   volume: { cut: number; fill: number };
@@ -25,6 +25,9 @@ export const REST = { fill: 1 / 1.5, cut: 1 / 0.8 };
 
 /** Height of the rails' tops over the formation. */
 export const formationDepth = (s: Style) => seatOf(s) + s.sleeper.deep + s.ballast.deep * 0.6;
+
+/** Height of a portal's wall over the rails. */
+export const portalTop = (s: Style) => s.tunnel.high + (s.portal === "timber" ? 0.9 : 1.7);
 
 /** Stretches where a height passes `start`, grown to where it falls below `stop`. */
 function reaches(over: number[], start: number, stop: number): [number, number][] {
@@ -69,10 +72,10 @@ export function works(line: Line, natural: Ground, style: Style, options: WorksO
       const span = kindAt(s), tunnel = span.kind === "tunnel", toStart = s - span.from, toEnd = span.to - s;
       past = Math.min(span.from > 0 ? toStart : Infinity, span.to < line.length ? toEnd : Infinity);
       if (past === Infinity) return y;
-      // Hills stay whole over a tunnel. A bank falls away under the first arch.
-      if (tunnel) return y;
       s = toStart < toEnd ? span.from : span.to;
       base = line.at(s).p.y;
+      // Over a tunnel the hill stays whole, except that it is cut back above the wall of the portal.
+      if (tunnel) return Math.min(y, Math.max(base + portalTop(style) - 0.35, base - depth + Math.max(0, Math.abs(off) - half - 1.2) * REST.cut) + Math.max(0, past - 1) * REST.cut);
       past += 0.5;
     }
     const level = base - depth, side = Math.hypot(Math.max(0, Math.abs(off) - half), past);
@@ -81,17 +84,11 @@ export function works(line: Line, natural: Ground, style: Style, options: WorksO
     const ditch = past ? 0 : 0.35 * Math.max(0, 1 - Math.abs(side - 0.6) / 0.6);
     return Math.min(y, level - ditch + Math.max(0, side - 1.2) * REST.cut);
   };
-  const open = (x: number, y: number, z: number) => {
-    const near = nearest.find(x, z);
-    if (!near) return false;
-    const span = kindAt(near.s);
-    // Just behind each mouth the tube must not be crossed by the slope of the hill.
-    return span.kind === "tunnel" && Math.abs(near.off) < style.tunnel.half + 0.45 && y < near.y + style.tunnel.high + 0.5 && Math.min(near.s - span.from, span.to - near.s) < 6;
-  };
+  const mouths = spans.flatMap((k) => (k.kind === "tunnel" ? [...(k.from > 0 ? [{ s: k.from, dir: 1 as const }] : []), ...(k.to < line.length ? [{ s: k.to, dir: -1 as const }] : [])] : []));
   const volume = { cut: 0, fill: 0 };
   for (let s = 0; s < line.length; s += 4) if (earth(s)) {
     const { p, right } = line.at(s), l = Math.hypot(right.x, right.z);
     for (let off = -30; off <= 30; off += 1) { const x = p.x + (right.x / l) * off, z = p.z + (right.z / l) * off, d = ground(x, z) - natural(x, z); if (d > 0) volume.fill += d * 4; else volume.cut -= d * 4; }
   }
-  return { line, style, spans, ground, natural, kindAt, open, nearest, volume, depth };
+  return { line, style, spans, ground, natural, kindAt, mouths, nearest, volume, depth };
 }
