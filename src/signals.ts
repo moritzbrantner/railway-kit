@@ -105,9 +105,9 @@ export function levelCrossing(s: Style, finish: Finish, options: { wide?: number
   const set = (share: number, time = 0) => {
     const k = share * share * (3 - 2 * share);
     // A pole turns up about the axis that the track gives it.
-    poles.forEach((p, i) => { p.rotation.z = (i ? -1 : 1) * (Math.PI / 2) * 0.93 * (1 - k); });
+    poles.forEach((p, i) => { p.rotation.z = (i ? -1 : 1) * (Math.PI / 2) * 0.97 * (1 - k); });
     blink.forEach((list, i) => { const lit = share > 0.001 && Math.floor(time * 1.6) % 2 === i; for (const m of list) m.visible = lit === m.userData.on; });
   };
   set(0);
-  return { object, set, data: poles.map((p, i) => ({ node: p.name, axis: "z" as const, radians: (i ? -1 : 1) * (Math.PI / 2) * 0.93 })) };
+  return { object, set, data: poles.map((p, i) => ({ node: p.name, axis: "z" as const, radians: (i ? -1 : 1) * (Math.PI / 2) * 0.97 })) };
 }
