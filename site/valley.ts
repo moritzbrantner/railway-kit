@@ -33,7 +33,7 @@ export const mountain: Ground = (x, z) => {
   y += smooth(0, 330, far) * (50 + 330 * ridge ** 2.2) * (0.35 + 0.65 * smooth(20, 170, a)) + smooth(0, 260, Math.max(0, a - 170)) * 230 * ridge ** 2;
   return y + fine * (0.35 + 2.6 * smooth(40, 80, u)) * smooth(7, 14, a);
 };
-const spots: Record<string, { bend: number; radius: number; coaches: number }> = { alpine: { bend: 88, radius: 128, coaches: 4 }, victorian: { bend: 40, radius: 640, coaches: 4 }, frontier: { bend: 84, radius: 170, coaches: 3 }, electric: { bend: 16, radius: 1420, coaches: 3 } };
+const spots: Record<string, { bend: number; radius: number; coaches: number; /** Metres that the train is behind the others. */ late?: number }> = { alpine: { bend: 88, radius: 128, coaches: 4 }, victorian: { bend: 40, radius: 640, coaches: 4, late: 12 }, frontier: { bend: 84, radius: 170, coaches: 3 }, electric: { bend: 16, radius: 1420, coaches: 3, late: 34 } };
 const cover: Cover = (x, z, steep, moved) => {
   const u = x - riverAt(z), a = Math.abs(u), n = fbm(x * 0.07, 2, z * 0.07, 41, 3), high = smooth(100, 190, mountain(x, z) + n * 60);
   const rock = Math.max(smooth(0.8, 1.35, steep + (n - 0.5) * 0.5), high * 0.9, smooth(-0.6, -2.2, moved) * 0.75), bed = 1 - smooth(6.5, 11.5, a + (n - 0.5) * 4), forest = smooth(0.42, 0.62, n) * smooth(30, 60, a) * (1 - rock), earth = Math.max(smooth(0.35, 1, Math.abs(moved)) * 0.55 * (1 - rock), 0.3 * smooth(0.6, 0.75, fbm(x * 0.2, 5, z * 0.2, 44, 2)));
@@ -64,7 +64,7 @@ async function build(stage: Stage, v: Values) {
   const engine = engineOf(style, finish), kinds = v.train === "goods", rest = Array.from({ length: spot.coaches + (kinds ? 3 : 0) }, (_, i) => (kinds ? wagon(style, finish, (["coal", "van", "flat"] as const)[i % 3], { seed: i + 1, detail: 1 }) : coach(style, finish, { seed: i + 1, detail: i < 2 ? 2 : 1 }))), all = [engine, ...(engine.tender ? [engine.tender] : []), ...rest], places = drawn(all.map((q) => q.spec), style.couplingSlack, 0), long = -places.at(-1)! + 20;
   object.add(...all.map((q) => q.object));
   engine.notch(0.45);
-  const speed = Math.min(style.limits.speed, 13) * 0.72, span = l.length - 10 + long, seconds = 60, head = (t: number) => 8 + ((t * speed) % span), smoke = new Smoke({ life: 9, clouds: 4, most: 170, color: style.smoke, bright: 1.5, shade: "#7d8494", sun: [0.75, 0.35], haze: { color: "#8f98a6", thick: 0.0011 } }), wind = new THREE.Vector3(-0.5, 0.1, -0.7);
+  const speed = Math.min(style.limits.speed, 13) * 0.72, span = l.length - 10 + long, seconds = 60, gone = (t: number) => (t * speed + span - (spot.late ?? 0)) % span, head = (t: number) => 8 + gone(t), smoke = new Smoke({ life: 9, clouds: 4, most: 170, color: style.smoke, bright: 1.5, shade: "#7d8494", sun: [0.75, 0.35], haze: { color: "#8f98a6", thick: 0.0011 } }), wind = new THREE.Vector3(-0.5, 0.1, -0.7);
   if (engine.chimney) object.add(smoke.object);
   return {
     object, seconds,
@@ -74,7 +74,7 @@ async function build(stage: Stage, v: Values) {
       all.forEach((q, i) => { const s = at + places[i]; q.object.visible = s > 0 && s < l.length; if (q.object.visible) q.put(l, s); });
       river2.sample(t);
       if (engine.chimney) {
-        const [cx, cy] = engine.chimney, start = t - ((t * speed) % span) / speed;
+        const [cx, cy] = engine.chimney, start = t - gone(t) / speed;
         smoke.show(beats((q) => (q - start) * speed + 8, engine.beat, t, Math.min(smoke.life, t - start + 0.001)).flatMap(({ time, count }) => {
           const s = (time - start) * speed + 8 - engine.middle + cx; if (s < 0 || s > l.length || w.kindAt(s).kind === "tunnel") return [];
           const f = l.at(s); return [{ p: f.p.clone().addScaledVector(f.up, cy), v: f.ahead.clone().multiplyScalar(speed * 0.5).add(new THREE.Vector3(0, 5.2, 0)), age: t - time, seed: count, size: 0.26, strength: 0.62 }];

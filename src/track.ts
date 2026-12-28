@@ -40,6 +40,17 @@ export function rail(b: Batch, s: Style, rows: Rows, side: Side, options: { wide
 /** What holds a rail on a sleeper, about the middle of the rail's foot at the height of its base. X runs along the rail, +Z points away from the track. */
 function fastening(b: Batch, s: Style) {
   const { foot } = s.rail, f = foot / 2;
+  if (b.detail < 2) {
+    // From some way off a fastening is a few plain blocks of the same size and colour.
+    const both = (put: (z: number) => void) => { put(-1); put(1); };
+    if (s.fastening === "chair") {
+      b.box("iron", [0, -0.02, 0], [0.19, 0.045, 0.37]); both((z) => b.box("iron", [0, 0.035, z * (f + (z < 0 ? 0.03 : 0.06))], [0.085, 0.11, 0.045]));
+      b.box("timber", [0, 0.062, f + 0.022], [0.165, 0.058, 0.036], { tint: [0.95, 0.75, 0.55] }); both((z) => b.box("rust", [0, 0.008, z * 0.158], [0.12, 0.024, 0.028]));
+    } else if (s.fastening === "plate") { b.box("rust", [0, -0.004, 0], [0.16, 0.024, foot + 0.14]); both((z) => b.box("rust", [z * 0.045, 0.027, z * (f + 0.026)], [0.045, 0.05, 0.055])); }
+    else if (s.fastening === "spike") both((z) => b.box("rust", [z * 0.05, 0.022, z * f], [0.03, 0.03, 0.05]));
+    else { b.box("iron", [0, -0.004, 0], [0.18, 0.008, foot + 0.03]); both((z) => { b.box("iron", [0, 0.012, z * (f + 0.03)], [0.09, 0.034, 0.04]); b.box("rust", [0.01, 0.042, z * (f + 0.014)], [0.11, 0.02, 0.05]); }); b.box("boards", [0, 0.01, 0], [0.1, 0.03, foot + 0.036], { tint: [0.16, 0.19, 0.24] }); }
+    return;
+  }
   switch (s.fastening) {
     case "chair": {
       b.box("iron", [0, -0.03, 0], [0.19, 0.028, 0.37], { bevel: 0.006 });
@@ -197,7 +208,7 @@ export function track(way: Way, s: Style, finish: Finish, options: TrackOptions 
 const place = (way: Way, s: number, off: number) => { const f = way.at(s); return { ...f, p: f.p.clone().addScaledVector(f.right, off) }; };
 export type LaidJunction = { object: THREE.Group; /** Set the points: 0 lies for the main route, 1 for the branch. */ set(share: number): void; blades: string[]; /** What a game needs to move the blades: each turns about its heel. */ data: Record<string, unknown> };
 /** A junction as an object. Its blades are nodes that turn about their heels. */
-export function layJunction(j: Junction, s: Style, finish: Finish, options: { ballast?: boolean; seed?: number; detail?: number; machine?: boolean } = {}): LaidJunction {
+export function layJunction(j: Junction, s: Style, finish: Finish, options: { ballast?: boolean; seed?: number; detail?: number; machine?: boolean; /** Loose stones for each metre. */ stones?: number } = {}): LaidJunction {
   const { seed = 1, detail = 2 } = options, object = new THREE.Group(), b = new Batch(s.span, `junction/${seed}`, detail), half = j.gauge / 2, seat = seatOf(s), high = s.rail.high;
   object.name = "junction";
   for (const r of j.runs) rail(b, s, rowsOf(j.routes[r.route], () => r.side * half, r.from, r.to, 0.75), r.side);
@@ -244,7 +255,7 @@ export function layJunction(j: Junction, s: Style, finish: Finish, options: { ba
     ballast(main, s, g, 0, main.length, { seed });
     if (cross || wide > 0.5) ballast({ ...j.routes[1], at: (x) => { const f = j.routes[1].at(x); f.p.y -= 0.004; return f; } }, s, g, cross ? 0 : j.routes[1].length * 0.15, j.routes[1].length, { seed: seed + 1 });
     object.add(g.build(finish, "ballast"));
-    if (detail > 1) object.add(stones(main, s, finish, 0, main.length, { seed, stones: 24 }));
+    if (detail > 1) object.add(stones(main, s, finish, 0, main.length, { seed, stones: options.stones ?? 24 }));
   }
   // Blades: planed to nothing at the tip, joined by stretcher bars, moved from the side.
   const nodes: { node: THREE.Group; blade: Blade; angle: number }[] = [];

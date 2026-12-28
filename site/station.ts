@@ -61,7 +61,7 @@ async function build(stage: Stage, v: Values) {
   const long = (q: Vehicle[]) => q.reduce((n, x) => n + x.spec.length, 0), first = v.first === "goods", calls: Call[] = [{ train: "up", start: { section: "west", toward: "b" }, routes: ["home-west>one-east", "one-east>east.b"], length: long(up), speed: 9.5, waits: [0, 12], from: first ? 22 : 0 }, { train: "down", start: { section: "east", toward: "a" }, routes: ["home-east>two-west", "two-west>west.a"], length: long(down), speed: 9.5, waits: [0, 7], from: first ? 0 : 16 }], seconds = 110, play = playStation(lock, calls, seconds), last = play.moments.at(-1)!;
   const trains = { up, down }, run = Object.fromEntries(Object.entries(trains).map(([k, all]) => { const specs = all.map((q) => q.spec), places = drawn(specs, 0, 0).map((p) => p - specs[0].length / 2); all.forEach((q) => object.add(q.object)); return [k, { all, places, way: wayOf(st, last.trains[k].path) }]; }));
   const heads = Object.fromEntries(Object.keys(trains).map((k) => [k, (t: number) => play.at(t).trains[k].head]));
-  const smoke = (["up", "down"] as const).map((k) => ({ k, engine: k === "up" ? steam : other, cloud: new Smoke({ life: 7, clouds: 4, most: 90, color: style.smoke, bright: 1.35, shade: "#7d8494", sun: [0.6, 0.5] }) })).filter((q) => q.engine.chimney); object.add(...smoke.map((q) => q.cloud.object));
+  const smoke = (["up", "down"] as const).map((k) => ({ k, engine: k === "up" ? steam : other, cloud: new Smoke({ life: 7, clouds: 4, most: 90, color: style.smoke, bright: 1.35, shade: "#7d8494", sun: [0.6, 0.5] }) })).filter((q) => q.engine.chimney); for (const q of smoke) object.add(q.cloud.object);
   const wind = new THREE.Vector3(-0.9, 0.1, -0.8);
   let now = play.at(0);
   return {
